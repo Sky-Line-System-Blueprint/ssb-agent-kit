@@ -25,7 +25,7 @@ SSB là nguồn sự thật về tổ chức và sổ văn bản của Sky-Line.
 | Tìm biểu mẫu | `search_bm {q, limit}` | `python ssb.py forms "<từ khóa>"` |
 | Một văn bản / biểu mẫu đủ trường (loại, trạng thái, ban, số hiệu, ngày ban hành…) | `get_doc {id}` / `get_bm {id}` | `python ssb.py doc DOC.TCNS.01` / `form BM.TCNS.01` |
 | Thông tin một đơn vị / chức danh theo mã | `get_unit_des {id}` / `get_role_des {id}` | `python ssb.py unit DV12` / `rolecat VT008` |
-| Ý nghĩa các trường (kind, status, owner_unit, doc_no…) | `get_schema` | `python ssb.py get /api/v1/schema` |
+| Ý nghĩa các trường (kind, status, owner_unit, legacy_doc_no…) | `get_schema` | `python ssb.py get /api/v1/schema` |
 | Tình trạng hệ thống (số liệu sổ, F3, backup) | `get_system_status` | `python ssb.py status` |
 | Cây tổ chức đầy đủ (lớn) — đơn vị thuộc đâu, vị trí ở đơn vị nào, ai báo cáo ai | `get_org_live` | `python ssb.py get /api/v1/org-live` |
 | Bảng org phẳng (units, roles, ranks, sites, positions, position_relations, schools, duty_titles) | `get_org_tables {tables?}` | `python ssb.py get "/api/v1/org-tables?tables=positions"` |
@@ -108,7 +108,7 @@ SSB là nguồn sự thật về tổ chức và sổ văn bản của Sky-Line.
 ## Ví dụ
 
 - «Ai phụ trách tuyển dụng?» → `resolve_owner {label: "Ban Tổ chức - Nhân sự"}` → DV12, trưởng ban VT008 → `get_role_des {id: "VT008"}` lấy tên.
-- «Có quy chế lương không, còn hiệu lực không?» → `search_doc {q: "lương"}` → chọn mục → `get_doc {id}` → báo `status`, `issued_on`, `doc_no`.
+- «Có quy chế lương không, còn hiệu lực không?» → `search_doc {q: "lương"}` → chọn mục → `get_doc {id}` → báo `id` (mã chính thức), `status`, `issued_on` và `legacy_doc_no` nếu có (số in trên bản ký cũ, khác `id`).
 - «RACI: Giáo viên bộ môn thực hiện» → `resolve_combo {token: "GVBM"}` → «Giáo viên Bộ môn».
 - «GĐ Ban TCNS phải duyệt những gì?» → `resolve_role {label: "Giám đốc Ban Tổ chức - Nhân sự"}` → VT008 → `f3_role_duties {vt: "VT008"}` → lọc `letter = "A"`, nhóm theo quy trình, tách dòng `direct` với dòng có điều kiện.
 - «Phiếu BM.TCNS.07 dùng ở bước nào, ai ký?» → `f3_step_actors {form: "BM.TCNS.07"}` → liệt kê quy trình/bước + R và A.
