@@ -45,6 +45,7 @@ SSB là nguồn sự thật về tổ chức và sổ văn bản của Sky-Line.
 | **Một P đủ ruột** (bước, RACI, tài liệu, luồng; tên đã đổi trong lõi) — mã `P<kỳ>-<số>`; **chỉ token qa_admin** | `p_get {code, build?}` | `python ssb.py p P2026T-001` |
 | **Vị trí VT### trong bộ P** — chủ P, giữ chuỗi, ô R/A/C/I từng bước; **chỉ token qa_admin** | `p_role {vt, ky?, build?}` | `python ssb.py p-role VT008` |
 | **Báo cáo phát hành bộ P** (tóm tắt, phát hiện, mục treo đã chấp nhận); **chỉ token qa_admin** | `p_report {ky?, build?}` | `python ssb.py p-report --out report.json` |
+| **Kiểm căn cứ** một câu trả lời đã lưu (khối `can_cu` — quy tắc 16) hoặc cả thư mục mẫu | — (chỉ CLI) | `python ssb.py cite-check answer.md` |
 
 ## Mô hình tổ chức
 
@@ -104,6 +105,12 @@ SSB là nguồn sự thật về tổ chức và sổ văn bản của Sky-Line.
 15. **Tín hiệu sau import (`f3b_signals`)** (SSB ADR-069 amend 26/11) — mỗi bản import core trong cửa sổ ngày (tối đa 120 ngày, 500 mục): `f3b` (commit f3_builder + phiên bản bank đã sinh bản đó), `edits` (chỗ sửa sau import: `sec`, `path`, `old`/`new`, `days` kể từ import), `findings` (mã rule audit), `returns` (trả/từ chối kèm lý do), `status_now`.
    - Đã khử danh tính: không mã NV, họ tên trong chữ bị che thành `[ẩn]`, chỉnh ở bìa chỉ còn `path`. `importer` là hash đổi mỗi lần gọi — chỉ dùng để đếm số người khác nhau trong **một** phản hồi, không ghép giữa hai lần gọi.
    - Bản import trước khi SSB có tool này không có `f3b`/`import_hash`.
+16. **Căn cứ cuối câu trả lời** (SSB ADR-105) — câu trả lời có khẳng định về dữ liệu SSB (mã, tên, trạng thái, ai làm bước nào, nội dung quy trình, chức năng nhiệm vụ) thì **kết bằng một khối** ```` ```json ```` dạng `{"can_cu": [{"loai": "...", "ma": "...", "trich": "..."}]}` — mỗi khẳng định ít nhất một mục. Câu không có khẳng định về dữ liệu SSB thì không cần khối.
+   - `loai`: `VT` · `DV` · `DOC` · `BM` · `F3` (`QT_…`, hoặc `QT_…|B3` khi nói về một bước) · `F0`/`F1`/`F2`. `ma` chép đúng mã tool trả, không tự ghép.
+   - `trich`: chép **nguyên văn** từ kết quả tool cho đúng mã đó (tên vị trí, tên đơn vị, tên bước, tên nhiệm vụ…), ít nhất 3 chữ, không diễn đạt lại; lược giữa chừng thì dùng `…`. Không có đoạn nào để chép thì để `""` — khi đó chỉ kiểm mã.
+   - Căn cứ F3 trích từ `f3_version` (`core.steps` của bước được nêu). Căn cứ DOC hiện luôn ra «chưa có chữ» khi kiểm vì kênh này chưa trả chữ văn bản — vẫn ghi đúng mã DOC, đừng đổi sang loại khác cho «đạt».
+   - Không có tool nào trả mã cho một khẳng định → đó là điều bạn **không** biết từ SSB: nói rõ, đừng gắn căn cứ gần đúng.
+   - Người dùng muốn kiểm: lưu câu trả lời thành file `.md` rồi `python ssb.py cite-check <file hoặc thư mục>` — in % căn cứ đạt và lý do từng căn cứ không đạt. `calibrated: false` = con số chỉ để xem; lệnh không thấy khẳng định thiếu căn cứ.
 
 ## Ví dụ
 
@@ -117,3 +124,10 @@ SSB là nguồn sự thật về tổ chức và sổ văn bản của Sky-Line.
 - «Vị trí nào làm R nhiều nhất trên mọi quy trình, mỗi bước dùng bao nhiêu biểu mẫu?» → `python ssb.py flow-steps --out steps.json` → viết script đọc file: đếm `raci.R[].vt` và `len(refs)` theo bước, tách riêng `other`; nói rõ dữ liệu là bản nháp, QT `flow_current: false` liệt kê riêng.
 - «Bộ P kỳ này có bao nhiêu quy trình, GĐ Ban TCNS làm A ở đâu?» → `p_sets` (kỳ, lần dựng, nhãn thí điểm, `n_ps`) → `resolve_role` ra VT008 → `p_role {vt: "VT008"}` → đọc `raci.A` và `items[].steps` có `as: "A"`; ghi «bộ <kỳ> lần dựng N (thí điểm)».
 - «Quy trình QT_TCNS_01 có những bước nào, KPI là gì?» → `f3_version {f3_id: "QT_TCNS_01"}` → đọc `core.steps` (mã bước + tên + đầu vào/đầu ra) và `core.kpi`; ghi «phiên bản seq N, đã thừa nhận/ban hành».
+- Khối căn cứ cuối câu «GĐ Ban TCNS duyệt bước B2 của QT_TCNS_01» (quy tắc 16):
+  ```json
+  {"can_cu": [
+    {"loai": "VT", "ma": "VT008", "trich": "Giám đốc Ban Tổ chức - Nhân sự"},
+    {"loai": "F3", "ma": "QT_TCNS_01|B2", "trich": "<tên bước B2 chép từ core.steps>"}
+  ]}
+  ```

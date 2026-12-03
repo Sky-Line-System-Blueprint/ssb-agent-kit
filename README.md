@@ -26,6 +26,7 @@ Xong — hỏi agent tự nhiên: «mã chức danh giám đốc ban tổ chức
 | `ssb_mcp_bridge.py` | Cầu nối MCP stdio → `<host>/mcp` kèm token — Cursor/Claude Code tự khởi động |
 | `.cursor/mcp.json`, `.mcp.json` | Khai báo MCP server `ssb` cho Cursor / Claude Code (không chứa bí mật) |
 | `ssb.py` | CLI REST (`/api/v1/*`) — cho người hoặc agent chưa bật MCP |
+| `ssb_cite.py`, `cite_check.py` | Lệnh `cite-check` — kiểm căn cứ cuối câu trả lời; `cite_check.py` là bản chép hàm kiểm của SSB (sửa ở SSB rồi chép lại) |
 | `.claude/skills/ssb/SKILL.md`, `.cursor/rules/ssb.mdc`, `CLAUDE.md` | Hướng dẫn agent dùng đúng tool |
 
 ## CLI nhanh
@@ -53,12 +54,22 @@ python ssb.py p-sets                                # bộ quy trình P đã ph�
 python ssb.py p P2026T-001                          # một P đủ ruột — chỉ token qa_admin
 python ssb.py p-role VT008                          # vị trí → có mặt ở P nào, vai gì — chỉ token qa_admin
 python ssb.py p-report --out report.json            # báo cáo phát hành bộ P (~500 KB) — chỉ token qa_admin
+python ssb.py cite-check answer.md                   # kiểm khối căn cứ cuối câu trả lời agent — % chỉ để xem (ADR-105)
 python ssb.py get /api/v1                            # danh sách mọi đường REST
 ```
 
 Dữ liệu lớn → `--out <file>` (ghi UTF-8; trên PowerShell đừng dùng `>`, nó ghi UTF-16).
 
 **Quyền nằm ở token.** Kit liệt kê đủ mọi tool cho mọi người; SSB kiểm quyền của token lúc gọi. Tool ghi «chỉ token …» mà token của bạn chưa có quyền thì trả `HTTP 403` kèm lý do — xin sysadmin cấp quyền, không cần đổi gì trong kit. SSB thêm tool mới thì agent MCP thấy ngay (cầu nối chuyển nguyên danh sách); kit chỉ cập nhật để agent biết khi nào dùng và có lệnh CLI.
+
+## Đo căn cứ câu trả lời (SSB ADR-105)
+
+Agent kết câu trả lời có dữ liệu SSB bằng một khối `can_cu` (SKILL quy tắc 16). `python ssb.py cite-check <file | thư mục>` tra từng căn cứ qua REST: mã phải có thật, đoạn trích phải nằm nguyên văn trong bản ghi SSB. Lệnh in % căn cứ đạt, tách theo loại, kèm lý do từng căn cứ không đạt.
+
+- Con số mang `calibrated: false`: chỉ để xem, không chặn gì, cho tới khi QA hiệu chỉnh.
+- Lệnh chỉ đọc. Câu trả lời ở lại máy bạn; kit không gửi câu hỏi hay câu trả lời về SSB.
+- Căn cứ DOC hiện chưa đạt được, vì kênh máy chưa trả chữ văn bản.
+- **Mẫu hằng tháng:** QA lấy 20 câu trả lời thật mỗi tháng. Người hỏi tự chọn câu muốn đưa vào mẫu, lưu thành `.md` (bỏ phần có thông tin cá nhân) và gửi QA qua kênh nội bộ. QA chạy `cite-check` trên thư mục mẫu và gán nhãn đúng/sai cho từng khẳng định. Đủ mẫu thì QA chốt ngưỡng (bước 7 của ADR-105).
 
 ## Sự cố
 

@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import ssb  # noqa: E402
+import ssb_cite  # noqa: E402
 import ssb_config  # noqa: E402
 import ssb_mcp_bridge as bridge  # noqa: E402
 
@@ -253,6 +254,105 @@ class TestCli(unittest.TestCase):
             self.assertEqual(ssb.main(["version"]), 2)
             self.assertEqual(ssb.main(["x-core", "QT_TCNS_01"]), 2)
             self.assertEqual(ssb.main(["x-core", "--hash", "ab12"]), 2)
+
+
+SSB_DATA = {
+    "/api/v1/roles/VT008": {"VT008": {"role_title": "Giám đốc Ban Tổ chức - Nhân sự", "rank": "R3"}},
+    "/api/v1/units/DV12": {"DV12": {"unit_title": "Ban Tổ chức - Nhân sự"}},
+    "/api/v1/docs/DOC.TCNS.01": {"doc_id": "DOC.TCNS.01", "title": "Nội quy lao động", "status": "issued"},
+    "/api/v1/forms/BM.TCNS.07": {"bm_id": "BM.TCNS.07", "title": "Phiếu đề nghị tuyển dụng"},
+    "/api/v1/f3/versions/QT_TCNS_01": {"f3_id": "QT_TCNS_01", "core": {"steps": [
+        {"id": "B1", "name": "Lập phiếu đề nghị tuyển dụng gửi Ban"},
+        {"id": "B2", "name": "Giám đốc Ban duyệt đề nghị"}]}},
+    "/api/v1/functions": {"f0": [], "f1": [], "f2": [{"id": "F2.12.01", "name": "Lập kế hoạch tuyển dụng năm"}]},
+}
+
+
+def fake_get(path: str, params=None):
+    if path in SSB_DATA:
+        return SSB_DATA[path]
+    raise urllib.error.HTTPError(path, 404, "not found", {}, io.BytesIO(b""))
+
+
+class TestCiteCheck(unittest.TestCase):
+    def _why(self, loai, ma, trich=""):
+        return ssb_cite.check_one({"loai": loai, "ma": ma, "trich": trich}, ssb_cite.Source(fake_get))
+
+    def test_copy_of_ssb_function(self) -> None:
+        self.assertIn("SSB scripts/cite_check.py", (ROOT / "cite_check.py").read_text(encoding="utf-8").splitlines()[0])
+
+    def test_extract_last_block(self) -> None:
+        text = "Trả lời…\n```json\n{\"x\": 1}\n```\nthêm\n```json\n{\"can_cu\": [{\"loai\": \"VT\", \"ma\": \"VT008\"}, 5]}\n```\n"
+        self.assertEqual(ssb_cite.extract_cites(text), [{"loai": "VT", "ma": "VT008"}, {}])
+        self.assertEqual(ssb_cite.extract_cites("```json\n[{\"ma\": \"DV12\"}]\n```"), [{"ma": "DV12"}])
+        self.assertIsNone(ssb_cite.extract_cites("không có khối"))
+        self.assertIsNone(ssb_cite.extract_cites("```json\n{hỏng\n```"))
+        self.assertEqual(ssb_cite.extract_cites('{"can_cu": []}', whole_json=True), [])
+
+    def test_code_and_quote(self) -> None:
+        self.assertIsNone(self._why("VT", "VT008"))
+        self.assertIsNone(self._why("vt", "VT008", "Giám đốc Ban Tổ chức nhân sự"))  # gập dấu câu
+        self.assertIsNone(self._why("VT", "VT008|CS1"), "vị trí cơ sở → vị trí mẫu")
+        self.assertIn("không thấy nguyên văn", self._why("VT", "VT008", "Giám đốc Ban Tài chính"))
+        self.assertIn("không có trong SSB", self._why("VT", "VT999"))
+        self.assertIsNone(self._why("DV", "DV12", "Ban Tổ chức - Nhân sự"))
+        self.assertIsNone(self._why("BM", "BM.TCNS.07", "Phiếu đề nghị tuyển dụng"))
+        self.assertIsNone(self._why("F2", "F2.12.01", "kế hoạch tuyển dụng năm"))
+        self.assertIn("không có", self._why("F2", "F2.99.01"))
+
+    def test_f3_step(self) -> None:
+        self.assertIsNone(self._why("F3", "QT_TCNS_01"))
+        self.assertIsNone(self._why("F3", "QT_TCNS_01|B2", "Giám đốc Ban duyệt đề nghị"))
+        self.assertIn("không thấy nguyên văn", self._why("F3", "QT_TCNS_01|B1", "Giám đốc Ban duyệt đề nghị"))
+        self.assertIn("bước «QT_TCNS_01|B9» không có", self._why("F3", "QT_TCNS_01|B9"))
+        self.assertIn("không có trong SSB", self._why("F3", "QT_XX_01|B1"))
+
+    def test_doc_not_yet_checkable_and_bad_input(self) -> None:
+        why = self._why("DOC", "DOC.TCNS.01", "Nội quy lao động")
+        self.assertIn("chưa có chữ", why)
+        self.assertIn("ADR-084", why)
+        self.assertIn("lệnh chưa kiểm", self._why("CD", "CD001"))
+        self.assertEqual(self._why("VT", ""), "thiếu mã")
+
+    def test_cli_dir_report(self) -> None:
+        d = ROOT / "tests" / "_cite"
+        d.mkdir(exist_ok=True)
+        try:
+            (d / "a.md").write_text('Trả lời.\n```json\n{"can_cu": [{"loai": "VT", "ma": "VT008", "trich": "Giám đốc Ban Tổ chức"},'
+                                    ' {"loai": "VT", "ma": "VT999"}]}\n```\n', encoding="utf-8")
+            (d / "b.json").write_text('[{"loai": "F3", "ma": "QT_TCNS_01|B1"}]', encoding="utf-8")
+            (d / "c.md").write_text("Không có khối.", encoding="utf-8")
+            (d / "bo_qua.yaml").write_text("x: 1", encoding="utf-8")
+            buf = io.StringIO()
+            with mock.patch.object(ssb, "get", side_effect=fake_get), mock.patch("sys.stdout", buf):
+                self.assertEqual(ssb.main(["cite-check", str(d)]), 0)
+            out = json.loads(buf.getvalue())
+            self.assertFalse(out["calibrated"])
+            self.assertEqual(out["tong"], {"cau_tra_loi": 3, "khong_co_khoi": 1, "n": 3, "dat": 2, "pct": 66.7})
+            self.assertEqual(out["theo_loai"]["VT"], {"n": 2, "dat": 1, "pct": 50.0})
+            a = next(x for x in out["cau_tra_loi"] if x["file"].endswith("a.md"))
+            self.assertEqual([(b["i"], b["ma"]) for b in a["khong_dat"]], [(2, "VT999")])
+        finally:
+            for f in d.iterdir():
+                f.unlink()
+            d.rmdir()
+
+    def test_cli_errors(self) -> None:
+        with mock.patch("sys.stderr", io.StringIO()):
+            self.assertEqual(ssb.main(["cite-check"]), 2)
+            self.assertEqual(ssb.main(["cite-check", str(ROOT / "tests" / "khong_co.md")]), 2)
+
+        def boom(path, params=None):
+            raise urllib.error.HTTPError(path, 403, "x", {}, io.BytesIO(b"chi danh cho"))
+
+        f = ROOT / "tests" / "_cite_one.md"
+        f.write_text('```json\n[{"loai": "VT", "ma": "VT008"}]\n```', encoding="utf-8")
+        try:
+            with mock.patch.object(ssb, "get", side_effect=boom), mock.patch("sys.stderr", io.StringIO()) as err:
+                self.assertEqual(ssb.main(["cite-check", str(f)]), 3)
+            self.assertIn("HTTP 403", err.getvalue())
+        finally:
+            f.unlink()
 
 
 class TestConfigFiles(unittest.TestCase):
