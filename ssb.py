@@ -28,10 +28,12 @@
   python ssb.py p P2026T-001 [--build 1]      # một P đủ ruột (bước, RACI, tài liệu, tên lõi đổi) — chỉ token qa_admin
   python ssb.py p-role VT008 [--ky 2026T --build 1]   # vị trí → có mặt ở P nào, vai gì — chỉ token qa_admin
   python ssb.py p-report [--ky 2026T] --out report.json   # báo cáo phát hành bộ P (lớn) — chỉ token qa_admin
+  python ssb.py cite-check answer.md          # kiểm căn cứ cuối câu trả lời (khối ```json can_cu) — % chỉ để xem (ADR-105)
+  python ssb.py cite-check mau/2026-12/ --out kq.json   # cả thư mục mẫu (.md/.txt/.json)
   python ssb.py get /api/v1/...               # gọi thẳng đường bất kỳ (xem: python ssb.py get /api/v1)
 
 In JSON ra stdout (`--out FILE`: ghi file UTF-8 — dùng cho dữ liệu lớn, PowerShell `>` ghi UTF-16).
-Mã thoát: 0 ổn · 2 lỗi tham số · 3 lỗi mạng/HTTP.
+Mã thoát: 0 ổn · 2 lỗi tham số / thiếu file · 3 lỗi mạng/HTTP.
 Quyền nằm ở token: tool nào token chưa có quyền → HTTP 403 kèm lý do — xin sysadmin, kit không phải sửa.
 """
 from __future__ import annotations
@@ -45,6 +47,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ssb_cite  # noqa: E402
 import ssb_config  # noqa: E402
 
 TIMEOUT_SEC = 20.0
@@ -104,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(_s, "reconfigure"):
             _s.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n", 1)[1])
-    ap.add_argument("cmd", choices=["check", *ROUTES])
+    ap.add_argument("cmd", choices=["check", "cite-check", *ROUTES])
     ap.add_argument("value", nargs="?", default="")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--step", default=None, help="steps: mã bước (B1, CP2…)")
@@ -151,9 +154,17 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "steps" and not (a.value or a.form):
         print("thiếu tham số: python ssb.py steps QT_... [--step B1]  hoặc  steps --form BM....", file=sys.stderr)
         return 2
-    path, params = ROUTES[a.cmd](a)
+    if a.cmd == "cite-check":
+        target = Path(a.value) if a.value else None
+        if target is None or not target.exists():
+            print("thiếu file: python ssb.py cite-check <câu trả lời .md/.txt/.json | thư mục mẫu>", file=sys.stderr)
+            return 2
     try:
-        data = get(path, params)
+        if a.cmd == "cite-check":
+            data = ssb_cite.run(ssb_cite.answer_files(target), lambda p: get(p))
+        else:
+            path, params = ROUTES[a.cmd](a)
+            data = get(path, params)
         while a.cmd == "x-log" and data.get("next_offset") is not None:  # server trả từng trang — gom đủ sổ
             more = get(path, {**params, "offset": data["next_offset"]})
             data = {**more, "rows": data["rows"] + more["rows"], "offset": 0}
