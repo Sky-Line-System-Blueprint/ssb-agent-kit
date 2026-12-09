@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cầu nối MCP stdio → SSB `/mcp` (ADR-069). Cursor / Claude Code khởi động file này theo
 `.cursor/mcp.json` / `.mcp.json`; mỗi dòng JSON-RPC từ stdin được POST lên ``<host>/mcp`` kèm
-``Authorization: Bearer <token>`` (machine_token.txt), phản hồi in ra stdout — mỗi dòng một JSON.
+``Authorization: Bearer <token>`` (từ `ssb_config.token()` / `~/.ssb/machine_token.txt`), phản hồi in ra stdout — mỗi dòng một JSON.
 
 Thử tay:  echo {"jsonrpc":"2.0","id":1,"method":"tools/list"} | python ssb_mcp_bridge.py
 Chẩn đoán in ra stderr (stdout dành riêng cho giao thức MCP). Chỉ dùng thư viện chuẩn Python.
@@ -42,7 +42,7 @@ def forward(line: str, base: str, token: str, *, opener=None) -> str | None:
     except urllib.error.HTTPError as e:
         if is_notification:
             return None
-        hint = " — token sai/thu hồi hoặc chưa dán token (machine_token.txt)" if e.code in (401, 403) else ""
+        hint = " — token sai/thu hồi hoặc chưa dán (chạy python ssb.py setup)" if e.code in (401, 403) else ""
         return json.dumps(_error(req_id, f"SSB {base} trả HTTP {e.code}{hint}"), ensure_ascii=False)
     except Exception as e:  # mất mạng / sai host
         if is_notification:

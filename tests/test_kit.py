@@ -4,7 +4,9 @@ from __future__ import annotations
 import io
 import json
 import os
+import shutil
 import sys
+import tempfile
 import unittest
 import urllib.error
 from pathlib import Path
@@ -19,6 +21,29 @@ import ssb_config  # noqa: E402
 import ssb_mcp_bridge as bridge  # noqa: E402
 
 TOK = "ssbm_" + "a1" * 20
+TOK2 = "ssbm_" + "b2" * 20
+
+_SHARED_PATCH = None
+_SHARED_HOME: Path | None = None
+
+
+def setUpModule() -> None:
+    # Không bao giờ đọc/ghi ~/.ssb thật của máy chạy test: mọi test thấy một thư mục chung tạm.
+    global _SHARED_PATCH, _SHARED_HOME
+    _SHARED_HOME = Path(tempfile.mkdtemp(prefix="ssbkit-home-")) / ".ssb"
+    _SHARED_PATCH = mock.patch.object(ssb_config, "SHARED_DIR", _SHARED_HOME)
+    _SHARED_PATCH.start()
+
+
+def tearDownModule() -> None:
+    if _SHARED_PATCH is not None:
+        _SHARED_PATCH.stop()
+    if _SHARED_HOME is not None:
+        shutil.rmtree(_SHARED_HOME.parent, ignore_errors=True)
+
+
+def _clear_shared() -> None:
+    shutil.rmtree(ssb_config.SHARED_DIR, ignore_errors=True)
 
 
 class FakeResp:
@@ -46,8 +71,10 @@ class TestConfig(unittest.TestCase):
         self._env.start()
         os.environ.pop("SSB_MACHINE_TOKEN", None)
         os.environ.pop("SSB_URL", None)
+        _clear_shared()
 
     def tearDown(self) -> None:
+        _clear_shared()
         self._env.stop()
         self._p.stop()
         for f in self.tmpdir.iterdir():
@@ -84,6 +111,22 @@ class TestConfig(unittest.TestCase):
     def test_default_host(self) -> None:
         self.assertEqual(ssb_config.host(), ssb_config.DEFAULT_HOST)
         self.assertEqual(ssb_config._first_value(ROOT / "host.txt"), ssb_config.DEFAULT_HOST, "host.txt khớp mặc định (VM)")
+
+    def test_shared_beats_local_env_beats_shared(self) -> None:
+        other = "ssbm_" + "c3" * 20
+        ssb_config.save_shared_token(TOK)
+        (self.tmpdir / ssb_config.TOKEN_FILE).write_text(f"{other}\n", encoding="utf-8")
+        self.assertEqual((ssb_config.token(), ssb_config.token_source()), (TOK, ssb_config.SHARED_SOURCE))
+        with mock.patch.dict(os.environ, {"SSB_MACHINE_TOKEN": TOK2}):
+            self.assertEqual(ssb_config.token_source(), "env")
+            self.assertEqual(ssb_config.token(), TOK2)
+
+    def test_save_shared_rejects_bad_token_without_echo(self) -> None:
+        bad = TOK + "x"
+        with self.assertRaises(ValueError) as cm:
+            ssb_config.save_shared_token(bad)
+        self.assertNotIn(bad, str(cm.exception))
+        self.assertFalse(ssb_config.shared_token_path().exists())
 
     def test_local_file_first_legacy_still_read(self) -> None:
         tok2 = "ssbm_" + "1" * 40
@@ -143,8 +186,72 @@ class TestBridge(unittest.TestCase):
             raise urllib.error.HTTPError(req.full_url, 403, "x", {}, io.BytesIO(b""))
 
         e = json.loads(bridge.forward('{"jsonrpc":"2.0","id":4,"method":"x"}', "http://h", TOK, opener=forbid))
-        self.assertIn("machine_token.txt", e["error"]["message"])
+        self.assertIn("python ssb.py setup", e["error"]["message"])
         self.assertEqual(json.loads(bridge.forward("rác", "http://h", TOK))["error"]["code"], -32700)
+
+
+class TestSetup(unittest.TestCase):
+    def setUp(self) -> None:
+        self.kit = Path(tempfile.mkdtemp(prefix="ssbkit-kit-"))
+        self._kr = mock.patch.object(ssb_config, "KIT_ROOT", self.kit)
+        self._kr.start()
+        self._env = mock.patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        os.environ.pop("SSB_MACHINE_TOKEN", None)
+        _clear_shared()
+
+    def tearDown(self) -> None:
+        self._env.stop()
+        self._kr.stop()
+        shutil.rmtree(self.kit, ignore_errors=True)
+        _clear_shared()
+
+    def test_setup_copies_local_no_token_in_stdout(self) -> None:
+        (self.kit / ssb_config.TOKEN_FILE).write_text(f"{TOK}\n", encoding="utf-8")
+        buf = io.StringIO()
+        with mock.patch("sys.stdout", buf):
+            rc = ssb.main(["setup"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(ssb_config.shared_token_path().read_text(encoding="utf-8"), f"{TOK}\n")
+        out = buf.getvalue()
+        self.assertNotIn(TOK, out)
+        self.assertIn("đã chép từ machine_token.local.txt", out)
+
+    def test_setup_getpass_paste(self) -> None:
+        buf = io.StringIO()
+        with mock.patch("getpass.getpass", return_value=f'Bearer "{TOK}"'), mock.patch("sys.stdout", buf):
+            rc = ssb.main(["setup"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(ssb_config.shared_token_path().read_text(encoding="utf-8"), f"{TOK}\n")
+        self.assertNotIn(TOK, buf.getvalue())
+
+    def test_setup_invalid_paste(self) -> None:
+        with mock.patch("getpass.getpass", return_value="not-a-token"), mock.patch("sys.stdout", io.StringIO()):
+            rc = ssb.main(["setup"])
+        self.assertEqual(rc, 2)
+        self.assertFalse(ssb_config.shared_token_path().exists())
+
+    def test_setup_keeps_shared_replace_overwrites(self) -> None:
+        ssb_config.save_shared_token(TOK)
+        with mock.patch("getpass.getpass", side_effect=AssertionError("getpass should not run")), \
+                mock.patch("sys.stdout", io.StringIO()):
+            rc = ssb.main(["setup"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(ssb_config.shared_token_path().read_text(encoding="utf-8"), f"{TOK}\n")
+        with mock.patch("getpass.getpass", return_value=TOK2), mock.patch("sys.stdout", io.StringIO()):
+            rc = ssb.main(["setup", "--replace"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(ssb_config.shared_token_path().read_text(encoding="utf-8"), f"{TOK2}\n")
+
+    def test_setup_prints_mcp_registration(self) -> None:
+        (self.kit / ssb_config.TOKEN_FILE).write_text(f"{TOK}\n", encoding="utf-8")
+        bridge = (ssb_config.KIT_ROOT / "ssb_mcp_bridge.py").resolve()
+        buf = io.StringIO()
+        with mock.patch("sys.stdout", buf):
+            ssb.main(["setup"])
+        out = buf.getvalue()
+        self.assertIn(str(bridge), out)
+        self.assertIn("--scope user", out)
 
 
 class TestCli(unittest.TestCase):

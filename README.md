@@ -5,14 +5,16 @@ Cho **agent AI** (Cursor, Claude Code) hỏi thẳng **SSB** — cơ cấu tổ 
 ## Cài (3 bước, một lần)
 
 1. `git clone https://github.com/Sky-Line-System-Blueprint/ssb-agent-kit.git` (repo public — không cần quyền; quyền đọc dữ liệu nằm ở **token**).
-2. Xin sysadmin **token kênh máy**: SSB Governance `https://ssb-gov.skylineschool.edu.vn` → tab **Kênh máy** → «Token kênh máy — theo người» → bấm **Copy**. Tạo file `machine_token.local.txt` cạnh `ssb.py`, dán token vào một dòng, lưu (git bỏ qua file này — repo public, token không lọt vào commit). Kiểm:
+2. Xin sysadmin **token kênh máy** (SSB Governance `https://ssb-gov.skylineschool.edu.vn` → tab **Kênh máy** → «Token kênh máy — theo người» → **Copy**). Trong thư mục kit chạy `python ssb.py setup`, dán token khi được hỏi (không hiện chữ). Token lưu ở `~/.ssb/machine_token.txt` (Windows: `C:\Users\<tên>\.ssb\`) — **một chỗ cho cả máy**: f3_builder, ssb_documentation và các repo khác đọc chung, không dán lại. Máy đã dán vào `machine_token.local.txt` cạnh `ssb.py` từ trước: `setup` tự chép sang chỗ chung. Kiểm:
    ```
    python ssb.py check
    ```
    Phải thấy `quyền : OK — đọc được bằng token`.
-3. Mở thư mục repo bằng agent:
-   - **Cursor**: File → Open Folder → thư mục này → **Settings → MCP**: server `ssb` xanh (đọc `.cursor/mcp.json`). Khởi động lại Cursor nếu vừa dán token.
-   - **Claude Code**: `claude` trong thư mục này → chấp nhận server `ssb` từ `.mcp.json` (hoặc `claude mcp add ssb -- python ssb_mcp_bridge.py`).
+3. Đăng ký MCP `ssb` **một lần cho mọi thư mục** bằng đúng dòng `setup` in ra (đường dẫn tuyệt đối tới `ssb_mcp_bridge.py` của kit):
+   - **Claude Code**: `claude mcp add ssb --scope user -- python "<thư mục kit>/ssb_mcp_bridge.py"`.
+   - **Cursor**: gộp khối `mcpServers.ssb` mà `setup` in vào `~/.cursor/mcp.json` → khởi động lại Cursor → **Settings → MCP**: `ssb` xanh.
+
+   Mở thư mục kit hay repo công việc nào cũng có server `ssb` (thư mục kit còn tự khai qua `.mcp.json` / `.cursor/mcp.json`).
 
 Xong — hỏi agent tự nhiên: «mã chức danh giám đốc ban tổ chức nhân sự?», «có quy chế lương không, còn hiệu lực không?». Agent làm theo skill `.claude/skills/ssb/SKILL.md` (Cursor: rule `.cursor/rules/ssb.mdc`).
 
@@ -20,8 +22,8 @@ Xong — hỏi agent tự nhiên: «mã chức danh giám đốc ban tổ chức
 
 | File | Vai trò |
 |---|---|
-| `machine_token.local.txt` | Token của bạn (tự tạo, dán 1 lần; `.gitignore` bỏ qua) |
-| `machine_token.txt` | File mẫu cũ — máy đã dán token ở đây vẫn chạy, nhưng `check` nhắc chuyển sang `machine_token.local.txt` |
+| `~/.ssb/machine_token.txt` | Token kênh máy (chỉ `python ssb.py setup` ghi; mọi repo trên máy đọc chung). Repo có token riêng của nó (vd. bot chạy tài khoản máy `svc-…` đặt ở `catalog/` của f3_builder) thì token riêng thắng — file chung không thay token của bot |
+| `machine_token.local.txt` / `machine_token.txt` | Cạnh `ssb.py` — vẫn đọc nếu chưa có file chung; `setup` chép sang `~/.ssb/`; legacy `machine_token.txt` — `check` cảnh báo |
 | `host.txt` | Địa chỉ SSB (mặc định `https://ssb-gov.skylineschool.edu.vn`, chỉ trong mạng công ty; env `SSB_URL` ghi đè) |
 | `ssb_mcp_bridge.py` | Cầu nối MCP stdio → `<host>/mcp` kèm token — Cursor/Claude Code tự khởi động |
 | `.cursor/mcp.json`, `.mcp.json` | Khai báo MCP server `ssb` cho Cursor / Claude Code (không chứa bí mật) |
@@ -75,7 +77,7 @@ Agent kết câu trả lời có dữ liệu SSB bằng một khối `can_cu` (S
 
 | Triệu chứng | Xử lý |
 |---|---|
-| `python ssb.py check` báo `chưa có token` / `sai định dạng` | Dán lại bằng nút **Copy** (một dòng, `ssbm_` + 40 ký tự, không thêm gì) |
+| `python ssb.py check` báo `chưa có token` / `sai định dạng` | Chạy `python ssb.py setup` (hoặc `setup --replace`), dán lại bằng nút **Copy** |
 | `HTTP 403` | Chưa dán token, hoặc token sai/thu hồi/đang ngủ (90 ngày không dùng) → báo sysadmin (tab Kênh máy: Kích hoạt lại hoặc cấp mới). SSB chỉ nhận token — không còn cho đọc theo IP |
 | `HTTP 403` kèm «chỉ dành cho …», trong khi `python ssb.py check` OK | Token đúng nhưng chưa có quyền dùng tool đó → xin sysadmin cấp quyền cho tài khoản của bạn |
 | `Không kết nối được SSB` | Ở văn phòng: kiểm mạng công ty; `host.txt` phải là `https://ssb-gov.skylineschool.edu.vn` (bản kit cũ trỏ `http://192.168.10.182:8765` — `git pull`). Ở ngoài văn phòng: đặt env `SSB_URL` theo địa chỉ sysadmin cung cấp (hoặc sửa `host.txt` trên máy mình) |

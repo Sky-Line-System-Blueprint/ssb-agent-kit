@@ -2,8 +2,9 @@
 
 Thứ tự ưu tiên:
   host  : env SSB_URL  → dòng đầu (không phải #) của host.txt
-  token : env SSB_MACHINE_TOKEN → dòng đầu (không phải #) của machine_token.local.txt (riêng máy, git bỏ qua)
-          → machine_token.txt (file mẫu git theo dõi — chỉ còn đọc cho máy đã dán từ trước)
+  token : env SSB_MACHINE_TOKEN → ~/.ssb/machine_token.txt (dùng chung mọi repo trên máy)
+          → machine_token.local.txt (cạnh ssb.py, git bỏ qua)
+          → machine_token.txt (legacy — git theo dõi, repo public)
 Token chỉ lấy đúng chuỗi ``ssbm_`` + 40 hex trong dòng (bỏ qua dấu #, nháy, chữ Bearer, khoảng trắng dính kèm).
 """
 from __future__ import annotations
@@ -17,6 +18,13 @@ DEFAULT_HOST = "https://ssb-gov.skylineschool.edu.vn"  # SSB trên VM từ 16/10
 _TOKEN_RE = re.compile(r"ssbm_[0-9a-f]{40}")
 TOKEN_FILE = "machine_token.local.txt"  # nơi dán token — .gitignore bỏ qua, repo public không lộ
 LEGACY_TOKEN_FILE = "machine_token.txt"  # file mẫu git theo dõi; dán vào đây thì dễ commit nhầm
+SHARED_DIR = Path.home() / ".ssb"  # của kit: chỉ `ssb.py setup` ghi; f3_builder, ssb_documentation… chỉ đọc
+SHARED_TOKEN_NAME = "machine_token.txt"
+SHARED_SOURCE = "~/.ssb/machine_token.txt"  # nhãn nguồn in ở `check` (không in đường dẫn thật của người dùng)
+
+
+def shared_token_path() -> Path:
+    return SHARED_DIR / SHARED_TOKEN_NAME  # đọc SHARED_DIR lúc gọi — test thay được
 
 
 def _first_value(path: Path) -> str:
@@ -39,6 +47,9 @@ def _token_raw() -> tuple[str, str]:
     raw = (os.environ.get("SSB_MACHINE_TOKEN") or "").strip()
     if raw:
         return raw, "env"
+    raw = _first_value(shared_token_path())
+    if raw:
+        return raw, SHARED_SOURCE
     for name in (TOKEN_FILE, LEGACY_TOKEN_FILE):
         raw = _first_value(KIT_ROOT / name)
         if raw:
@@ -61,7 +72,19 @@ def token_problem() -> str | None:
     """Mô tả lỗi token để in cho người dùng (None = ổn)."""
     t = token()
     if not t:
-        return f"chưa có token — tạo file {TOKEN_FILE} cạnh ssb.py, dán token (ssbm_…) vào một dòng"
+        return "chưa có token — chạy python ssb.py setup (dán token kênh máy một lần)"
     if not _TOKEN_RE.fullmatch(t):
         return f"token sai định dạng ({len(t)} ký tự) — phải là ssbm_ + 40 ký tự 0-9a-f, chép bằng nút Copy ở tab Kênh máy"
     return None
+
+
+def save_shared_token(tok: str) -> Path:
+    """Ghi token vào file chung (ghi đè). Lỗi không bao giờ chứa token."""
+    if not _TOKEN_RE.fullmatch(tok):
+        raise ValueError("token sai định dạng — phải là ssbm_ + 40 ký tự 0-9a-f")
+    path = shared_token_path()
+    SHARED_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path.write_text(tok + "\n", encoding="utf-8")
+    if os.name != "nt":  # Windows: thư mục người dùng vốn đã riêng
+        os.chmod(path, 0o600)
+    return path

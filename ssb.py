@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """CLI REST cho SSB (`/api/v1/*`, ADR-069) — cho người hoặc agent chưa bật được MCP. Chỉ đọc.
 
+  python ssb.py setup [--replace]            # lưu token tại ~/.ssb (dùng chung mọi repo) + gợi ý đăng ký MCP
   python ssb.py check                         # kiểm kết nối + token
   python ssb.py role  "Giám đốc Ban TCNS"     # nhãn chức danh → VT###
   python ssb.py owner "Ban Tổ chức - Nhân sự" # tên ban → DV### + trưởng ban
@@ -39,6 +40,7 @@ Quyền nằm ở token: tool nào token chưa có quyền → HTTP 403 kèm lý
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import sys
 import urllib.error
@@ -102,13 +104,39 @@ ROUTES = {
 }
 
 
+def _setup(replace: bool) -> int:
+    """Đặt token vào file chung ~/.ssb (mọi repo trên máy đọc) + in lệnh đăng ký MCP. Không in token."""
+    src, tok = ssb_config.token_source(), ssb_config.token()
+    if src == ssb_config.SHARED_SOURCE and not replace:
+        print(f"token: đã có tại {ssb_config.shared_token_path()} (dán token mới: setup --replace)")
+    elif not replace and ssb_config._TOKEN_RE.fullmatch(tok):
+        path = ssb_config.save_shared_token(tok)
+        print(f"token: đã chép từ {src} sang {path}")
+        if src in (ssb_config.TOKEN_FILE, ssb_config.LEGACY_TOKEN_FILE):
+            print(f"       giờ có thể xóa {src} cạnh ssb.py")
+    else:
+        m = ssb_config._TOKEN_RE.search(getpass.getpass("Dán token kênh máy (không hiện chữ): "))
+        if not m:
+            print("token sai định dạng — phải là ssbm_ + 40 ký tự 0-9a-f, chép bằng nút Copy ở tab Kênh máy")
+            return 2
+        print(f"token: đã lưu tại {ssb_config.save_shared_token(m.group(0))}")
+    bridge = str((ssb_config.KIT_ROOT / "ssb_mcp_bridge.py").resolve())
+    print("\nĐăng ký MCP `ssb` một lần cho mọi thư mục (đường dẫn tuyệt đối tới cầu nối của kit):")
+    print(f'  Claude Code: claude mcp add ssb --scope user -- python "{bridge}"')
+    print("  Cursor: gộp vào ~/.cursor/mcp.json rồi khởi động lại Cursor:")
+    print("    " + json.dumps({"mcpServers": {"ssb": {"command": "python", "args": [bridge.replace("\\", "/")]}}}, ensure_ascii=False))
+    print("\nKiểm: python ssb.py check")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     for _s in (sys.stdout, sys.stderr):
         if hasattr(_s, "reconfigure"):
             _s.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0], formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n", 1)[1])
-    ap.add_argument("cmd", choices=["check", "cite-check", *ROUTES])
+    ap.add_argument("cmd", choices=["check", "setup", "cite-check", *ROUTES])
     ap.add_argument("value", nargs="?", default="")
+    ap.add_argument("--replace", action="store_true", help="setup: dán token mới thay token đang có")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--step", default=None, help="steps: mã bước (B1, CP2…)")
     ap.add_argument("--form", default=None, help="steps: mã BM/DOC thay cho mã quy trình")
@@ -123,13 +151,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--hash", default=None, help="x-core: content_hash của dòng sổ X")
     ap.add_argument("--out", default=None, help="ghi JSON ra file UTF-8 thay vì in (dữ liệu lớn: flow, flow-steps, x-log, p-report)")
     a = ap.parse_args(argv)
+    if a.cmd == "setup":
+        return _setup(a.replace)
     if a.cmd == "check":
         problem = ssb_config.token_problem()
         print(f"host  : {ssb_config.host()}")
         print(f"token : {'OK (' + ssb_config.token_source() + ')' if not problem else problem}")
+        if ssb_config.token_source() in (ssb_config.TOKEN_FILE, ssb_config.LEGACY_TOKEN_FILE):
+            print("Gợi ý: chạy python ssb.py setup để mọi repo trên máy dùng chung một token.")
         if ssb_config.token_source() == ssb_config.LEGACY_TOKEN_FILE:
             print(f"CẢNH BÁO: token đang ở {ssb_config.LEGACY_TOKEN_FILE} (git theo dõi, repo public) — chuyển sang "
-                  f"{ssb_config.TOKEN_FILE} rồi xóa dòng token khỏi {ssb_config.LEGACY_TOKEN_FILE}")
+                  f"~/.ssb/machine_token.txt qua setup rồi xóa dòng token khỏi {ssb_config.LEGACY_TOKEN_FILE}")
         try:
             idx = get("/api/v1")
             print(f"server: OK — {len(idx.get('routes') or [])} đường REST")
