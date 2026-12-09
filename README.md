@@ -22,7 +22,7 @@ Xong — hỏi agent tự nhiên: «mã chức danh giám đốc ban tổ chức
 
 | File | Vai trò |
 |---|---|
-| `~/.ssb/machine_token.txt` | Token kênh máy (chỉ `python ssb.py setup` ghi; mọi repo trên máy đọc chung) |
+| `~/.ssb/machine_token.txt` | Token kênh máy (chỉ `python ssb.py setup` ghi; mọi repo trên máy đọc chung). Repo có token riêng của nó (vd. bot chạy tài khoản máy `svc-…` đặt ở `catalog/` của f3_builder) thì token riêng thắng — file chung không thay token của bot |
 | `machine_token.local.txt` / `machine_token.txt` | Cạnh `ssb.py` — vẫn đọc nếu chưa có file chung; `setup` chép sang `~/.ssb/`; legacy `machine_token.txt` — `check` cảnh báo |
 | `host.txt` | Địa chỉ SSB (mặc định `https://ssb-gov.skylineschool.edu.vn`, chỉ trong mạng công ty; env `SSB_URL` ghi đè) |
 | `ssb_mcp_bridge.py` | Cầu nối MCP stdio → `<host>/mcp` kèm token — Cursor/Claude Code tự khởi động |
