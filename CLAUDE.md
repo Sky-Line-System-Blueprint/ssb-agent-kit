@@ -6,5 +6,5 @@ Repo này nối Claude Code với **SSB** qua MCP server `ssb` (`.mcp.json` → 
 - Không có MCP → `python ssb.py <lệnh>` (xem `python ssb.py -h`).
 - Mã phải lấy từ tool, không đoán. Ambiguous → hỏi người dùng. Trả lời bằng tiếng Việt, ghi mã kèm tên.
 - Câu trả lời có khẳng định về dữ liệu SSB → kết bằng khối ```json `{"can_cu": [{"loai", "ma", "trich"}]}` (trích nguyên văn từ kết quả tool — SKILL quy tắc 16); kiểm: `python ssb.py cite-check <file>`.
-- Lỗi token → `machine_token.local.txt` + `python ssb.py check`.
+- Lỗi token → `python ssb.py setup` + `python ssb.py check` (token tại `~/.ssb/machine_token.txt`; không mở file token).
 - Quyền nằm ở token: tool từ chối «chỉ dành cho …» khi `check` OK = token chưa có quyền tool đó → báo người dùng xin sysadmin, không thử đường khác.

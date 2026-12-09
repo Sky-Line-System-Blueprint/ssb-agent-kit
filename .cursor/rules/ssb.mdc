@@ -13,4 +13,4 @@ Workspace này nối agent với **SSB** (nguồn sự thật tổ chức + sổ
 - Câu trả lời có khẳng định về dữ liệu SSB → kết bằng khối ```json `{"can_cu": [{"loai", "ma", "trich"}]}` — `trich` chép nguyên văn từ kết quả tool (SKILL quy tắc 16); kiểm bằng `python ssb.py cite-check <file>`.
 - Không nạp `get_org_live` / danh sách đầy đủ khi chỉ cần một mục. Ghi mã kèm tên.
 - Quyền nằm ở token: mọi tool đều hiện, SSB kiểm lúc gọi. 403 kèm «chỉ dành cho …» mà `check` OK = token chưa có quyền tool đó → báo người dùng xin sysadmin, không thử đường khác.
-- 403 → nhắc dán token vào `machine_token.local.txt` (git bỏ qua) rồi `python ssb.py check`. Repo public: không dán token vào `machine_token.txt` (git theo dõi).
+- 403 → nhắc người dùng `python ssb.py setup` (token tại `~/.ssb/machine_token.txt` — agent **không** mở file token) rồi `python ssb.py check`. File `machine_token.local.txt` cạnh kit vẫn đọc được; repo public: không dán token vào `machine_token.txt` (git theo dõi).
