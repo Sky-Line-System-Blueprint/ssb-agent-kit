@@ -288,6 +288,7 @@ class TestCli(unittest.TestCase):
             ("flow-steps", "QT_TCNS_01"): "/api/v1/f3/flow/steps?f3_id=QT_TCNS_01",
             ("x-log", ""): "/api/v1/f3/x-log",
             ("x-log", "QT_TCNS_01"): "/api/v1/f3/x-log?f3_id=QT_TCNS_01",
+            ("x-pair", ""): "/api/v1/f3/x-pair",
             ("p-sets", ""): "/api/v1/p/sets",
             ("p", "P2026T-001"): "/api/v1/p/items/P2026T-001",
             ("p-role", "VT008"): "/api/v1/p/roles/VT008",
@@ -317,6 +318,8 @@ class TestCli(unittest.TestCase):
         self.assertEqual(seen[0].full_url, "http://h:8765/api/v1/p/report?ky=2026T")
         rc, seen, _ = self._run(["x-log", "--from", "2026-11-01", "--to", "2026-11-30", "--e", "E2"])
         self.assertEqual(seen[0].full_url, "http://h:8765/api/v1/f3/x-log?from=2026-11-01&to=2026-11-30&e=E2")
+        rc, seen, _ = self._run(["x-pair", "--from", "2026-12-01", "--to", "2026-12-31"])
+        self.assertEqual(seen[0].full_url, "http://h:8765/api/v1/f3/x-pair?from=2026-12-01&to=2026-12-31")
         rc, seen, _ = self._run(["x-core", "QT_KTĐBCL_06", "--hash", "ab12"])
         self.assertEqual(seen[0].full_url, "http://h:8765/api/v1/f3/x-core?f3_id=QT_KT%C4%90BCL_06&content_hash=ab12")
         rc, seen, _ = self._run(["f3b-signals", "--from", "2026-11-01", "--to", "2026-11-30"])
@@ -339,6 +342,21 @@ class TestCli(unittest.TestCase):
         data = json.loads(buf.getvalue())
         self.assertEqual((data["count"], data["total"], data["truncated"], data["next_offset"]), (3, 3, False, None))
         self.assertEqual([r["e"] for r in data["rows"]], ["E0", "E2", "E3"])
+
+    def test_x_pair_gom_du_trang(self) -> None:
+        pages = iter([
+            b'{"count": 1, "total": 2, "offset": 0, "truncated": true, "next_offset": 1, "rows": [{"chon": "a"}]}',
+            b'{"count": 1, "total": 2, "offset": 1, "truncated": false, "next_offset": null, "rows": [{"chon": "khong_so"}]}',
+        ])
+        seen: list = []
+        buf = io.StringIO()
+        with mock.patch.object(ssb_config, "token", return_value=TOK), mock.patch.object(ssb_config, "host", return_value="http://h:8765"),              mock.patch("urllib.request.urlopen", side_effect=lambda req, timeout=None: (seen.append(req), FakeResp(next(pages)))[1]),              mock.patch("sys.stdout", buf):
+            rc = ssb.main(["x-pair"])
+        self.assertEqual(rc, 0)
+        self.assertEqual([r.full_url for r in seen], ["http://h:8765/api/v1/f3/x-pair",
+                                                      "http://h:8765/api/v1/f3/x-pair?offset=1"])
+        data = json.loads(buf.getvalue())
+        self.assertEqual([r["chon"] for r in data["rows"]], ["a", "khong_so"])
 
     def test_out_writes_utf8_file(self) -> None:
         out = ROOT / "tests" / "_out_flow_steps.json"
