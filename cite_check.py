@@ -1,4 +1,4 @@
-# Bản chép nguyên văn SSB scripts/cite_check.py @ faf844b0 (ADR-105 §2: một hàm kiểm cho mọi luồng) — sửa ở SSB rồi chép lại, không sửa tại đây.
+# Bản chép nguyên văn SSB scripts/cite_check.py @ dcbc1dc4 (ADR-105 §2: một hàm kiểm cho mọi luồng) — sửa ở SSB rồi chép lại, không sửa tại đây.
 """Kiểm căn cứ dùng chung (ADR-105 §2): mã có thật + trích nguyên văn.
 
 Một hàm cho mọi luồng có AI — bộ P (``p_engine.coverage``), độ bám nguồn F3 ở f3_builder (xuất qua
@@ -12,7 +12,8 @@ from typing import Any
 
 _WS = re.compile(r"\s+")
 _PUNCT = re.compile(r"[^\w\s]", re.U)
-_ELLIPSIS = re.compile(r"…|\.\.\.|\[[^\]]*\]")
+# Chỉ dấu lược rỗng chữ; chữ trong ngoặc vuông là chữ của câu trích, phải có nguyên văn (#937)
+_ELLIPSIS = re.compile(r"\[\s*(?:…|\.\.\.)\s*\]|…|\.\.\.")
 STEP_REF = re.compile(r"^(.+)\|([^|]+)$")  # ``QT_…|B3`` — mã F3 kèm bước
 
 
@@ -29,7 +30,8 @@ def _quote_key(text: str) -> str:
 
 def quote_in(quote: str, text: str) -> bool:
     """Đoạn trích có nguyên văn trong ``text`` không — so sau khi gập dấu, bỏ dấu câu, thu khoảng trắng (chữ OCR xuống
-    dòng giữa câu). Trích có lược (``…``, ``...``, ``[…]``) thì từng đoạn phải có, đúng thứ tự; đoạn dưới 3 chữ bỏ qua."""
+    dòng giữa câu). Trích có lược (``…``, ``...``, ``[…]``, ``[...]``) thì từng đoạn phải có, đúng thứ tự; đoạn dưới
+    3 chữ bỏ qua. Chữ trong ngoặc vuông so như mọi chữ khác: ``[sửa đổi]``, ``[1]`` do người trích thêm thì trượt."""
     hay = _quote_key(text)
     parts = [k for p in _ELLIPSIS.split(str(quote or "")) if len((k := _quote_key(p)).split()) >= 3]
     if not parts or not hay:

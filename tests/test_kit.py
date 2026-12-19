@@ -425,6 +425,12 @@ class TestCiteCheck(unittest.TestCase):
         self.assertIsNone(self._why("F2", "F2.12.01", "kế hoạch tuyển dụng năm"))
         self.assertIn("không có", self._why("F2", "F2.99.01"))
 
+    def test_bracket_text_must_be_verbatim(self) -> None:
+        for q in ("Giám đốc Ban […] nhân sự", "Giám đốc Ban [...] Tổ chức - Nhân sự"):
+            self.assertIsNone(self._why("VT", "VT008", q), q)
+        for q in ("Giám đốc Ban [bịa thêm] Tổ chức - Nhân sự", "Giám đốc Ban Tổ chức - Nhân sự [1]"):
+            self.assertIn("không thấy nguyên văn", self._why("VT", "VT008", q) or "", q)
+
     def test_f3_step(self) -> None:
         self.assertIsNone(self._why("F3", "QT_TCNS_01"))
         self.assertIsNone(self._why("F3", "QT_TCNS_01|B2", "Giám đốc Ban duyệt đề nghị"))
