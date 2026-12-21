@@ -293,6 +293,9 @@ class TestCli(unittest.TestCase):
             ("p", "P2026T-001"): "/api/v1/p/items/P2026T-001",
             ("p-role", "VT008"): "/api/v1/p/roles/VT008",
             ("p-report", ""): "/api/v1/p/report",
+            ("tasks", ""): "/api/v1/tasks",
+            ("task-events", "V-0001"): "/api/v1/tasks/V-0001/events",
+            ("task-files", "V-0001"): "/api/v1/tasks/V-0001/files",
         }
         for (cmd, val), path in cases.items():
             rc, seen, _ = self._run([cmd, val] if val else [cmd])
@@ -324,6 +327,9 @@ class TestCli(unittest.TestCase):
         self.assertEqual(seen[0].full_url, "http://h:8765/api/v1/f3/x-core?f3_id=QT_KT%C4%90BCL_06&content_hash=ab12")
         rc, seen, _ = self._run(["f3b-signals", "--from", "2026-11-01", "--to", "2026-11-30"])
         self.assertEqual(seen[0].full_url, "http://h:8765/api/v1/f3b/signals?from=2026-11-01&to=2026-11-30")
+        rc, seen, _ = self._run(["tasks", "báo cáo", "--status", "nop", "--assignee", "NV_GIA", "--plan", "KH-0001", "--limit", "20"])
+        self.assertEqual(seen[0].full_url,
+                         "http://h:8765/api/v1/tasks?q=b%C3%A1o+c%C3%A1o&status=nop&assignee=NV_GIA&plan_id=KH-0001&limit=20")
 
     def test_x_log_gom_du_trang(self) -> None:
         pages = iter([
@@ -376,6 +382,8 @@ class TestCli(unittest.TestCase):
             self.assertEqual(ssb.main(["steps"]), 2)
             self.assertEqual(ssb.main(["p"]), 2)
             self.assertEqual(ssb.main(["p-role"]), 2)
+            self.assertEqual(ssb.main(["task-events"]), 2)
+            self.assertEqual(ssb.main(["task-files"]), 2)
             self.assertEqual(ssb.main(["version"]), 2)
             self.assertEqual(ssb.main(["x-core", "QT_TCNS_01"]), 2)
             self.assertEqual(ssb.main(["x-core", "--hash", "ab12"]), 2)

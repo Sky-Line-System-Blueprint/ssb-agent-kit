@@ -1,6 +1,6 @@
 # SSB Agent Kit
 
-Cho **agent AI** (Cursor, Claude Code) hỏi thẳng **SSB** — cơ cấu tổ chức (đơn vị DV###, chức danh VT###, cấp bậc), sổ văn bản DOC, biểu mẫu BM, trạng thái hệ thống. Chỉ đọc. Chỉ dùng Python chuẩn (≥ 3.10), không cài thêm gì.
+Cho **agent AI** (Cursor, Claude Code) hỏi thẳng **SSB** — cơ cấu tổ chức (đơn vị DV###, chức danh VT###, cấp bậc), sổ văn bản DOC, biểu mẫu BM, sổ việc của phòng, trạng thái hệ thống. Chỉ đọc, trừ sổ việc: agent ghi sổ việc qua MCP theo hai lượt, người dùng xem trước và đồng ý thì mới ghi (SKILL quy tắc 17). Chỉ dùng Python chuẩn (≥ 3.10), không cài thêm gì.
 
 ## Cài (3 bước, một lần)
 
@@ -57,6 +57,8 @@ python ssb.py p-sets                                # bộ quy trình P đã ph�
 python ssb.py p P2026T-001                          # một P đủ ruột — chỉ token qa_admin
 python ssb.py p-role VT008                          # vị trí → có mặt ở P nào, vai gì — chỉ token qa_admin
 python ssb.py p-report --out report.json            # báo cáo phát hành bộ P (~500 KB) — chỉ token qa_admin
+python ssb.py tasks "báo cáo" --status nop         # sổ việc của phòng — cần token bật sổ việc (ADR-114)
+python ssb.py task-events V-0001                     # nhật ký một việc; task-files V-0001: tệp đính kèm
 python ssb.py cite-check answer.md                   # kiểm khối căn cứ cuối câu trả lời agent — % chỉ để xem (ADR-105)
 python ssb.py get /api/v1                            # danh sách mọi đường REST
 ```
