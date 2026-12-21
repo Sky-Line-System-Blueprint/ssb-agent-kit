@@ -102,6 +102,12 @@ ROUTES = {
     "p": lambda a: (f"/api/v1/p/items/{_q(a.value)}", {"build": a.build}),
     "p-role": lambda a: (f"/api/v1/p/roles/{_q(a.value)}", {"ky": a.ky, "build": a.build}),
     "p-report": lambda a: ("/api/v1/p/report", {"ky": a.ky, "build": a.build}),
+    "tasks": lambda a: (
+        "/api/v1/tasks",
+        {"q": a.value, "status": a.status, "assignee": a.assignee, "plan_id": a.plan, "nhom": a.nhom, "limit": a.limit},
+    ),
+    "task-events": lambda a: (f"/api/v1/tasks/{_q(a.value)}/events", None),
+    "task-files": lambda a: (f"/api/v1/tasks/{_q(a.value)}/files", None),
     "get": lambda a: (a.value or "/api/v1", None),
 }
 
@@ -151,6 +157,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--to", dest="date_to", default=None, help="x-log, x-pair, f3b-signals: tới ngày YYYY-MM-DD (x-log, x-pair: giờ Việt Nam, gồm ngày này)")
     ap.add_argument("--e", default=None, help="x-log: một sự kiện E0…E6")
     ap.add_argument("--hash", default=None, help="x-core: content_hash của dòng sổ X")
+    ap.add_argument("--status", default=None, help="tasks: trạng thái việc (giao, nhan, dang_lam, nop…)")
+    ap.add_argument("--assignee", default=None, help="tasks: mã NV người nhận")
+    ap.add_argument("--plan", default=None, help="tasks: mã kế hoạch")
+    ap.add_argument("--nhom", default=None, help="tasks: nhóm việc")
     ap.add_argument("--out", default=None, help="ghi JSON ra file UTF-8 thay vì in (dữ liệu lớn: flow, flow-steps, x-log, x-pair, p-report)")
     a = ap.parse_args(argv)
     if a.cmd == "setup":
@@ -176,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as e:
             print(f"server: không kết nối được ({e}) — kiểm mạng công ty / host.txt")
             return 3
-    if a.cmd in ("role", "owner", "combo", "docs", "forms", "doc", "form", "duties", "impact", "version", "p", "p-role") and not a.value:
+    if a.cmd in ("role", "owner", "combo", "docs", "forms", "doc", "form", "duties", "impact", "version", "p", "p-role", "task-events", "task-files") and not a.value:
         print(f"thiếu tham số: python ssb.py {a.cmd} \"<giá trị>\"", file=sys.stderr)
         return 2
     if a.cmd == "f3b-signals" and not a.date_from:

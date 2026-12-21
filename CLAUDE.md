@@ -1,6 +1,6 @@
 # SSB Agent Kit — Claude Code
 
-Repo này nối Claude Code với **SSB** qua MCP server `ssb` (`.mcp.json` → `ssb_mcp_bridge.py`), chỉ đọc.
+Repo này nối Claude Code với **SSB** qua MCP server `ssb` (`.mcp.json` → `ssb_mcp_bridge.py`), chỉ đọc — trừ sổ việc: ghi hai lượt, đưa bản xem trước cho người dùng, chỉ gọi lượt 2 khi người dùng đồng ý (SKILL quy tắc 17).
 
 - Skill: `.claude/skills/ssb/SKILL.md` — dùng khi hỏi về chức danh (VT###), đơn vị (DV###), văn bản DOC, biểu mẫu BM, trách nhiệm của vị trí trong quy trình, trạng thái hệ thống.
 - Không có MCP → `python ssb.py <lệnh>` (xem `python ssb.py -h`).
