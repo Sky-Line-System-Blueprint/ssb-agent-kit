@@ -1,10 +1,12 @@
-# SSB Agent Kit
+# SSB Lookup (ssb_lookup)
+
+Tên cũ `ssb-agent-kit` · repo public dùng chung cho tổ chức `Sky-Line-System-Blueprint` và các ban dùng vỏ `workspace`.
 
 Cho **agent AI** (Cursor, Claude Code) hỏi thẳng **SSB** — cơ cấu tổ chức (đơn vị DV###, chức danh VT###, cấp bậc), sổ văn bản DOC, biểu mẫu BM, sổ việc của phòng, trạng thái hệ thống. Chỉ đọc, trừ sổ việc: agent ghi sổ việc qua MCP theo hai lượt, người dùng xem trước và đồng ý thì mới ghi (SKILL quy tắc 17). Chỉ dùng Python chuẩn (≥ 3.10), không cài thêm gì.
 
 ## Cài (3 bước, một lần)
 
-1. `git clone https://github.com/Sky-Line-System-Blueprint/ssb-agent-kit.git` (repo public — không cần quyền; quyền đọc dữ liệu nằm ở **token**).
+1. `git clone https://github.com/Sky-Line-System-Blueprint/ssb_lookup.git` (repo public — không cần quyền; quyền đọc dữ liệu nằm ở **token**).
 2. Xin sysadmin **token kênh máy** (SSB Governance `https://ssb-gov.skylineschool.edu.vn` → tab **Kênh máy** → «Token kênh máy — theo người» → **Copy**). Trong thư mục kit chạy `python ssb.py setup`, dán token khi được hỏi (không hiện chữ). Token lưu ở `~/.ssb/machine_token.txt` (Windows: `C:\Users\<tên>\.ssb\`) — **một chỗ cho cả máy**: f3_builder, ssb_documentation và các repo khác đọc chung, không dán lại. Máy đã dán vào `machine_token.local.txt` cạnh `ssb.py` từ trước: `setup` tự chép sang chỗ chung. Kiểm:
    ```
    python ssb.py check
@@ -16,7 +18,16 @@ Cho **agent AI** (Cursor, Claude Code) hỏi thẳng **SSB** — cơ cấu tổ 
 
    Mở thư mục kit hay repo công việc nào cũng có server `ssb` (thư mục kit còn tự khai qua `.mcp.json` / `.cursor/mcp.json`).
 
-Xong — hỏi agent tự nhiên: «mã chức danh giám đốc ban tổ chức nhân sự?», «có quy chế lương không, còn hiệu lực không?». Agent làm theo skill `.claude/skills/ssb/SKILL.md` (Cursor: rule `.cursor/rules/ssb.mdc`).
+Xong — hỏi agent tự nhiên: «mã chức danh giám đốc ban tổ chức nhân sự?», «có quy chế lương không, còn hiệu lực không?». Agent làm theo skill `.claude/skills/ssb-lookup/SKILL.md` (Cursor: rule `.cursor/rules/ssb_lookup.mdc`).
+
+## Chuyển từ `ssb-agent-kit` cũ
+
+Repo đổi tên từ `ssb-agent-kit` thành `ssb_lookup`; GitHub tự chuyển hướng link cũ. Máy đã cài:
+
+- **Token giữ nguyên** ở `~/.ssb/machine_token.txt`, không cần `setup` lại.
+- Đổi remote: `git remote set-url origin https://github.com/Sky-Line-System-Blueprint/ssb_lookup.git` rồi `git pull` (hoặc clone mới).
+- Nếu đổi tên thư mục cục bộ (`ssb-agent-kit` → `ssb_lookup`): sửa đường dẫn tuyệt đối tới `ssb_mcp_bridge.py` trong MCP đã đăng ký (Claude Code: `claude mcp remove ssb --scope user` rồi chạy lại dòng `setup` in ra; Cursor: `~/.cursor/mcp.json`).
+- Skill cũ `ssb` và rule `ssb.mdc` vẫn còn dạng bí danh trỏ sang `ssb-lookup` tới **31/01/2027**. MCP server vẫn tên `ssb`.
 
 ## Thành phần
 
@@ -29,7 +40,8 @@ Xong — hỏi agent tự nhiên: «mã chức danh giám đốc ban tổ chức
 | `.cursor/mcp.json`, `.mcp.json` | Khai báo MCP server `ssb` cho Cursor / Claude Code (không chứa bí mật) |
 | `ssb.py` | CLI REST (`/api/v1/*`) — cho người hoặc agent chưa bật MCP |
 | `ssb_cite.py`, `cite_check.py` | Lệnh `cite-check` — kiểm căn cứ cuối câu trả lời; `cite_check.py` là bản chép hàm kiểm của SSB (sửa ở SSB rồi chép lại) |
-| `.claude/skills/ssb/SKILL.md`, `.cursor/rules/ssb.mdc`, `CLAUDE.md` | Hướng dẫn agent dùng đúng tool |
+| `.claude/skills/ssb-lookup/SKILL.md`, `.cursor/rules/ssb_lookup.mdc`, `CLAUDE.md` | Hướng dẫn agent dùng đúng tool |
+| `.claude/skills/ssb/SKILL.md`, `.cursor/rules/ssb.mdc` | Bí danh tương thích, trỏ sang hai file trên (gỡ 31/01/2027) |
 
 ## CLI nhanh
 
