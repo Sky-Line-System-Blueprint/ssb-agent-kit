@@ -27,7 +27,7 @@ Repo đổi tên từ `ssb-agent-kit` thành `ssb_lookup`; GitHub tự chuyển 
 - **Token giữ nguyên** ở `~/.ssb/machine_token.txt`, không cần `setup` lại.
 - Đổi remote: `git remote set-url origin https://github.com/Sky-Line-System-Blueprint/ssb_lookup.git` rồi `git pull` (hoặc clone mới).
 - Nếu đổi tên thư mục cục bộ (`ssb-agent-kit` → `ssb_lookup`): sửa đường dẫn tuyệt đối tới `ssb_mcp_bridge.py` trong MCP đã đăng ký (Claude Code: `claude mcp remove ssb --scope user` rồi chạy lại dòng `setup` in ra; Cursor: `~/.cursor/mcp.json`).
-- Skill cũ `ssb` và rule `ssb.mdc` vẫn còn dạng bí danh trỏ sang `ssb-lookup` tới **31/01/2027**. MCP server vẫn tên `ssb`.
+- Skill cũ `ssb` và rule `ssb.mdc` đã gỡ; máy còn bản chép `.claude/skills/ssb/` cũ thì dời ra ngoài, dùng `ssb-lookup`. MCP server vẫn tên `ssb`.
 
 ## Thành phần
 
@@ -41,7 +41,6 @@ Repo đổi tên từ `ssb-agent-kit` thành `ssb_lookup`; GitHub tự chuyển 
 | `ssb.py` | CLI REST (`/api/v1/*`) — cho người hoặc agent chưa bật MCP |
 | `ssb_cite.py`, `cite_check.py` | Lệnh `cite-check` — kiểm căn cứ cuối câu trả lời; `cite_check.py` là bản chép hàm kiểm của SSB (sửa ở SSB rồi chép lại) |
 | `.claude/skills/ssb-lookup/SKILL.md`, `.cursor/rules/ssb_lookup.mdc`, `CLAUDE.md` | Hướng dẫn agent dùng đúng tool |
-| `.claude/skills/ssb/SKILL.md`, `.cursor/rules/ssb.mdc` | Bí danh tương thích, trỏ sang hai file trên (gỡ 31/01/2027) |
 
 ## CLI nhanh
 

@@ -1,4 +1,4 @@
-"""Bố cục skill `ssb-lookup` + bí danh `ssb` (SSB ADR-118). Chạy: python -m unittest discover -s tests"""
+"""Bố cục skill `ssb-lookup`; bí danh `ssb` đã gỡ (SSB ADR-118). Chạy: python -m unittest discover -s tests"""
 from __future__ import annotations
 
 import importlib
@@ -41,16 +41,12 @@ class SkillLayout(unittest.TestCase):
         for head in ("## Cách gọi", "## Tool", "## Quy tắc"):
             self.assertIn(head, text)
 
-    def test_alias_skill_points_to_main(self):
-        text = _read(ALIAS)
-        self.assertEqual(_name(text), "ssb")
-        self.assertIn("ssb-lookup/SKILL.md", text)
-        self.assertNotIn("## Tool", text, "bí danh không chép bảng tool")
-        self.assertNotIn("## Quy tắc", text, "bí danh không chép quy tắc")
+    def test_alias_removed(self):
+        self.assertFalse(ALIAS.exists(), "bí danh skill `ssb` đã gỡ")
+        self.assertFalse(RULE_ALIAS.exists(), "bí danh rule `ssb.mdc` đã gỡ")
 
     def test_cursor_rules(self):
         self.assertIn("ssb-lookup/SKILL.md", _read(RULE))
-        self.assertIn("ssb_lookup.mdc", _read(RULE_ALIAS))
 
     def test_readme(self):
         text = _read(ROOT / "README.md")

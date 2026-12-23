@@ -1,8 +1,0 @@
----
-description: Bí danh của rule ssb_lookup.mdc (hỏi SSB qua MCP server ssb) — giữ tới 31/01/2027
-alwaysApply: false
----
-
-# SSB — bí danh của `ssb_lookup.mdc`
-
-Bí danh tương thích (ADR-118), hạn mục tiêu gỡ **31/01/2027**. Rule chính: `.cursor/rules/ssb_lookup.mdc`; hướng dẫn đầy đủ: `.claude/skills/ssb-lookup/SKILL.md`. Đọc hai file đó, không làm theo bản này.

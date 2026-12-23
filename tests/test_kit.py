@@ -500,7 +500,7 @@ class TestConfigFiles(unittest.TestCase):
             cfg = json.loads((ROOT / rel).read_text(encoding="utf-8"))
             self.assertEqual(cfg["mcpServers"]["ssb"]["args"], ["ssb_mcp_bridge.py"], rel)
             self.assertNotIn("ssbm_", json.dumps(cfg))
-        self.assertTrue((ROOT / ".claude/skills/ssb/SKILL.md").is_file())
+        self.assertTrue((ROOT / ".claude/skills/ssb-lookup/SKILL.md").is_file())
 
 
 if __name__ == "__main__":
