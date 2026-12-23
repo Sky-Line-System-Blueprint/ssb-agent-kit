@@ -1,6 +1,6 @@
 ---
 name: ssb-lookup
-description: "Hỏi SSB (Sky-Line System Blueprint) — cơ cấu tổ chức, sổ văn bản và biểu mẫu, trách nhiệm trong quy trình, sổ việc phòng, trạng thái hệ thống — qua MCP server `ssb` hoặc CLI `python ssb.py`. Dùng khi người dùng cần tra mã chức danh hay đơn vị, tìm văn bản hoặc biểu mẫu, đọc quy trình, hỏi ai làm bước nào, tra sổ việc, hoặc lấy mã chuẩn để viết tài liệu và RACI."
+description: "Hỏi SSB (Sky-Line System Blueprint) — cơ cấu tổ chức (đơn vị DV###, chức danh VT###, cấp bậc), sổ đăng ký văn bản DOC / biểu mẫu BM, trách nhiệm của chức danh trong quy trình (RACI), sổ việc của phòng, trạng thái hệ thống — qua MCP server `ssb` (hoặc CLI `python ssb.py` khi chưa có MCP). Dùng khi người dùng hỏi «chức danh X mã gì», «ban nào phụ trách Y», «có quy chế/biểu mẫu về Z không», «DOC.TCNS.01 ban hành chưa», «chức danh X chịu trách nhiệm gì trong quy trình», «bước/biểu mẫu Y ai làm, ai duyệt», «đổi chức danh X ảnh hưởng gì», «quy trình X gồm những bước/KPI/biểu mẫu gì», «X báo cáo ai / đơn vị Y thuộc đâu», «lấy lưu đồ / RACI và biểu mẫu từng bước của mọi quy trình để phân tích», «bộ quy trình P kỳ này có gì, vị trí X làm gì trong bộ P», «việc của tôi / của phòng đang thế nào», «giao, nhận, nộp, trả việc V-####», «tạo kế hoạch», hoặc cần mã chuẩn để viết tài liệu, RACI, báo cáo."
 metadata:
   run: inline
   machine: any
@@ -13,9 +13,10 @@ SSB là nguồn sự thật về tổ chức và sổ văn bản của Sky-Line.
 
 ## Đầu vào cần hỏi
 
-- Câu hỏi ngắn: cần mã, tên, trạng thái, hay toàn văn quy trình?
-- Nhãn tự do (chức danh, ban) hay mã đã biết?
-- Ghi sổ việc hay chỉ đọc?
+Mặc định không hỏi: tra ngay theo câu người dùng. Chỉ hỏi khi:
+
+- `resolve_*` trả nhiều ứng viên: người dùng chọn một;
+- sắp ghi sổ việc: người dùng xác nhận trước khi ghi (quy tắc 17).
 
 ## Luật dẫn tới
 
@@ -26,11 +27,10 @@ SSB là nguồn sự thật về tổ chức và sổ văn bản của Sky-Line.
 
 ## Các bước
 
-1. Kiểm MCP `ssb` hoặc CLI (`get_system_status` / `python ssb.py check`).
-2. Chọn tool đúng việc (bảng «Tool — chọn đúng việc»).
-3. `resolve_*` trước khi viết mã; `confidence` mơ hồ thì hỏi người dùng.
-4. Trả lời kèm mã và tên; khẳng định về dữ liệu SSB thì kết bằng khối `can_cu` (quy tắc 16).
-5. Ghi sổ việc: hai lượt, chờ «Ghi không?» (quy tắc 17).
+1. Chọn tool đúng việc (bảng «Tool — chọn đúng việc») và gọi ngay; không kiểm kết nối trước mỗi câu. Chỉ khi tool báo lỗi kết nối mới chạy `get_system_status` / `python ssb.py check`.
+2. `resolve_*` trước khi viết mã; `confidence` mơ hồ thì hỏi người dùng.
+3. Trả lời kèm mã và tên; khẳng định về dữ liệu SSB thì kết bằng khối `can_cu` (quy tắc 16).
+4. Ghi sổ việc: hai lượt, chờ «Ghi không?» (quy tắc 17).
 
 ## Chỗ dừng chờ người
 
