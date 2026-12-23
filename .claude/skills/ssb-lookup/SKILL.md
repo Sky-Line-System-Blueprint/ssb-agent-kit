@@ -1,11 +1,50 @@
 ---
 name: ssb-lookup
-description: Hỏi SSB (Sky-Line System Blueprint) — cơ cấu tổ chức (đơn vị DV###, chức danh VT###, cấp bậc), sổ đăng ký văn bản DOC / biểu mẫu BM, trách nhiệm của chức danh trong quy trình (RACI), sổ việc của phòng, trạng thái hệ thống — qua MCP server `ssb` (hoặc CLI `python ssb.py` khi chưa có MCP). Dùng khi người dùng hỏi «chức danh X mã gì», «ban nào phụ trách Y», «có quy chế/biểu mẫu về Z không», «DOC.TCNS.01 ban hành chưa», «chức danh X chịu trách nhiệm gì trong quy trình», «bước/biểu mẫu Y ai làm, ai duyệt», «đổi chức danh X ảnh hưởng gì», «quy trình X gồm những bước/KPI/biểu mẫu gì», «X báo cáo ai / đơn vị Y thuộc đâu», «lấy lưu đồ / RACI và biểu mẫu từng bước của mọi quy trình để phân tích», «bộ quy trình P kỳ này có gì, vị trí X làm gì trong bộ P», «việc của tôi / của phòng đang thế nào», «giao, nhận, nộp, trả việc V-####», «tạo kế hoạch», hoặc cần mã chuẩn để viết tài liệu, RACI, báo cáo.
+description: "Hỏi SSB (Sky-Line System Blueprint) — cơ cấu tổ chức (đơn vị DV###, chức danh VT###, cấp bậc), sổ đăng ký văn bản DOC / biểu mẫu BM, trách nhiệm của chức danh trong quy trình (RACI), sổ việc của phòng, trạng thái hệ thống — qua MCP server `ssb` (hoặc CLI `python ssb.py` khi chưa có MCP). Dùng khi người dùng hỏi «chức danh X mã gì», «ban nào phụ trách Y», «có quy chế/biểu mẫu về Z không», «DOC.TCNS.01 ban hành chưa», «chức danh X chịu trách nhiệm gì trong quy trình», «bước/biểu mẫu Y ai làm, ai duyệt», «đổi chức danh X ảnh hưởng gì», «quy trình X gồm những bước/KPI/biểu mẫu gì», «X báo cáo ai / đơn vị Y thuộc đâu», «lấy lưu đồ / RACI và biểu mẫu từng bước của mọi quy trình để phân tích», «bộ quy trình P kỳ này có gì, vị trí X làm gì trong bộ P», «việc của tôi / của phòng đang thế nào», «giao, nhận, nộp, trả việc V-####», «tạo kế hoạch», hoặc cần mã chuẩn để viết tài liệu, RACI, báo cáo."
+metadata:
+  run: inline
+  machine: any
+  version: "0.1.0"
 ---
 
 # SSB — hỏi dữ liệu tổ chức & sổ văn bản
 
 SSB là nguồn sự thật về tổ chức và sổ văn bản của Sky-Line. Bạn **chỉ đọc**, trừ sổ việc của phòng: ghi theo hai lượt, người dùng đồng ý mới ghi (quy tắc 17). Mọi câu trả lời về mã, tên, trạng thái phải lấy từ tool — **không đoán, không bịa mã**.
+
+## Đầu vào cần hỏi
+
+Mặc định không hỏi: tra ngay theo câu người dùng. Chỉ hỏi khi:
+
+- `resolve_*` trả nhiều ứng viên: người dùng chọn một;
+- sắp ghi sổ việc: người dùng xác nhận trước khi ghi (quy tắc 17).
+
+## Luật dẫn tới
+
+- **Tầng 1:** `legal.md` ở gốc workspace.
+- **Tầng 2:** chính skill `ssb-lookup` là cửa tra sổ công ty; quyền xem do token SSB quyết.
+- **Luật riêng skill:** mục «Quy tắc» của skill này.
+- Mâu thuẫn: ưu tiên tầng trên, như `AGENT.md` của `ssb_workspace`.
+
+## Các bước
+
+1. Chọn tool đúng việc (bảng «Tool — chọn đúng việc») và gọi ngay; không kiểm kết nối trước mỗi câu. Chỉ khi tool báo lỗi kết nối mới chạy `get_system_status` / `python ssb.py check`.
+2. `resolve_*` trước khi viết mã; `confidence` mơ hồ thì hỏi người dùng.
+3. Trả lời kèm mã và tên; khẳng định về dữ liệu SSB thì kết bằng khối `can_cu` (quy tắc 16).
+4. Ghi sổ việc: hai lượt, chờ «Ghi không?» (quy tắc 17).
+
+## Chỗ dừng chờ người
+
+- `confidence` `high` / `ambiguous`: chờ người chọn trong `candidates` (quy tắc 1 «Quy tắc»).
+- Ghi sổ việc: sau lượt 1 `xem_truoc`, chờ người đồng ý rõ ràng (quy tắc 17).
+- Tool 403: chờ người xin quyền token, không thử đường khác.
+
+## Đầu ra mẫu
+
+Câu trả lời có mã kèm tên; khi có khẳng định dữ liệu SSB, kết bằng:
+
+```json
+{"can_cu": [{"loai": "VT", "ma": "VT008", "trich": "…"}]}
+```
 
 ## Cách gọi
 
