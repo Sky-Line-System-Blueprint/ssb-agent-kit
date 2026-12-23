@@ -40,7 +40,7 @@ Repo đổi tên từ `ssb-agent-kit` thành `ssb_lookup`; GitHub tự chuyển 
 | `.cursor/mcp.json`, `.mcp.json` | Khai báo MCP server `ssb` cho Cursor / Claude Code (không chứa bí mật) |
 | `ssb.py` | CLI REST (`/api/v1/*`) — cho người hoặc agent chưa bật MCP |
 | `ssb_cite.py`, `cite_check.py` | Lệnh `cite-check` — kiểm căn cứ cuối câu trả lời; `cite_check.py` là bản chép hàm kiểm của SSB (sửa ở SSB rồi chép lại) |
-| `.claude/skills/ssb-lookup/SKILL.md`, `.cursor/rules/ssb_lookup.mdc`, `CLAUDE.md` | Hướng dẫn agent dùng đúng tool |
+| `.claude/skills/ssb-lookup/SKILL.md` (việc ít dùng: `references/`), `.cursor/rules/ssb_lookup.mdc`, `CLAUDE.md` | Hướng dẫn agent dùng đúng tool |
 
 ## CLI nhanh
 
