@@ -20,6 +20,7 @@ TOOLS_BY_REF = {
     "process.md": ("f3_role_duties", "f3_step_actors", "f3_role_impact", "f3_version", "list_deferred_issues"),
     "process_analysis.md": ("f3_flow", "f3_flow_steps", "f3_x_log", "f3_x_core", "f3_x_pair", "f3b_signals"),
     "process_set_p.md": ("p_sets", "p_get", "p_role", "p_report"),
+    "skill_catalog.md": ("list_skills",),
     "task_ledger.md": (
         "task_list", "task_events", "task_files", "task_file_get", "task_pick", "task_create", "task_update",
         "task_status", "task_progress", "task_defect", "task_import", "task_file_add", "plan_create",
@@ -81,6 +82,21 @@ class SkillSplit(unittest.TestCase):
         for part in ("không kèm `ma`", "chưa ghi", "`canh_bao`", "«Ghi không?»", "đồng ý rõ ràng",
                      "cùng tham số", "`base`"):
             self.assertIn(part, rule)
+
+    def test_unit_not_found_needs_second_lookup(self):
+        """`no_match` của `resolve_owner` chưa phải là không có đơn vị (#26)."""
+        rule = _read(SKILL).split("\n## Quy tắc", 1)[1].split("\n1. ", 1)[1].split("\n2. ", 1)[0]
+        line = next(ln for ln in rule.splitlines() if "`resolve_owner`" in ln)
+        detail = _read(REFS / "organization.md").split("## Tra đơn vị theo tên", 1)[1].split("\n## ", 1)[0]
+        for text in (line, detail):
+            for part in ("`resolved_dv`", "not_owner_level", "`unit.id`", "no_match", "`get_unit_des"):
+                self.assertIn(part, text)
+        self.assertIn("`references/organization.md`", line)
+
+    def test_skill_catalog_on_older_server(self):
+        text = _read(REFS / "skill_catalog.md")
+        for part in ("`Unknown tool`", "`HTTP 404`", "không kết luận là không có skill"):
+            self.assertIn(part, text)
 
     def test_no_hidden_characters(self):
         for p in REFS.glob("*.md"):

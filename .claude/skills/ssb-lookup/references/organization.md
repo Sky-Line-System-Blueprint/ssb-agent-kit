@@ -1,6 +1,6 @@
 # Mô hình tổ chức
 
-Đọc trước khi trả lời về cây đơn vị, vị trí, tuyến báo cáo, chức danh theo nhiệm vụ, chức năng nhiệm vụ hoặc ý nghĩa một trường dữ liệu.
+Đọc trước khi trả lời về cây đơn vị, vị trí, tuyến báo cáo, chức danh theo nhiệm vụ, chức năng nhiệm vụ hoặc ý nghĩa một trường dữ liệu, và khi `resolve_owner` không ra mã.
 
 ## Tool
 
@@ -10,6 +10,25 @@
 | Cây tổ chức đầy đủ (lớn) — đơn vị thuộc đâu, vị trí ở đơn vị nào, ai báo cáo ai | `get_org_live` | `python ssb.py get /api/v1/org-live` |
 | Bảng org phẳng (units, roles, ranks, sites, positions, position_relations, schools, duty_titles) | `get_org_tables {tables?}` | `python ssb.py get "/api/v1/org-tables?tables=positions"` |
 | **Chức năng nhiệm vụ** của một ban/cơ sở: chức năng (F0) → nhiệm vụ chính (F1) → nhiệm vụ chi tiết (F2, kèm tần suất + kết quả đầu ra) | `get_functions {owner_unit?, level?}` | `python ssb.py functions DV12 [--level f2]` |
+
+## Tra đơn vị theo tên
+
+`resolve_owner {label}` không có `confidence`. Kết quả là một trong ba:
+
+| Trả về | Nghĩa | Làm gì |
+|---|---|---|
+| `resolved_dv` có mã | Đơn vị cấp ban (`level: high`), kèm `unit_title`, `default_owner_role` (trưởng ban) | So `unit_title` với tên người dùng hỏi: tên ban khớp cả khi chỉ trùng một phần, nên hỏi tên phòng có thể ra ban. Khác tên → tra tiếp như `no_match` |
+| `reason: not_owner_level` | Đơn vị **có thật** nhưng không ở cấp ban: phòng, tổ, nhóm, hoặc cấp cao hơn ban | Dùng `unit.id`, `unit.title`, `unit.level`. `resolved_dv` rỗng ở đây không có nghĩa là không tìm thấy |
+| `reason: no_match` | Không khớp trọn tên hay chữ tắt với đúng một đơn vị: gõ thiếu chữ, trùng tên, hoặc máy chủ bản cũ chỉ tra cấp ban | **Chưa được nói là không có.** Tra danh mục như dưới |
+
+Đơn vị ngoài cấp ban phải khớp **trọn** tên hoặc chữ tắt; không phân biệt hoa thường, dấu, «&» với «và». Nhãn dạng `DV###` được trả lại nguyên, chưa chứng minh là mã có thật: kiểm bằng `get_unit_des {id}`.
+
+Khi `no_match`:
+
+1. Lấy danh mục đơn vị một lần: `python ssb.py unit --out <file>` rồi tìm trong file (không nạp cả danh mục vào ngữ cảnh). Không chạy được CLI thì gọi `get_unit_des` không `id`.
+2. Tìm theo `title` và `acronym`, bỏ qua hoa thường và dấu; thử một phần tên.
+3. Đúng một đơn vị → dùng mã đó và ghi kèm tên. Nhiều đơn vị → đưa mã và tên cho người dùng chọn.
+4. Vẫn không có → lúc này mới nói không tìm thấy, và đề nghị tên khác. Không bịa mã.
 
 ## Mô hình tổ chức
 
