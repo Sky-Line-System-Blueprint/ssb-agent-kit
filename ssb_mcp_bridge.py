@@ -4,6 +4,8 @@
 ``Authorization: Bearer <token>`` (từ `ssb_config.token()` / `~/.ssb/machine_token.txt`), phản hồi in ra stdout — mỗi dòng một JSON.
 
 Thử tay:  echo {"jsonrpc":"2.0","id":1,"method":"tools/list"} | python ssb_mcp_bridge.py
+Máy có ``~/.ssb/allowed_roots``: thư mục đang đứng là thư mục mà công cụ AI bật cầu nối, không phải thư mục kit. Ngoài
+danh sách thì cầu nối in lý do ra stderr và thoát mã 4; danh sách đổi giữa chừng có hiệu lực từ yêu cầu kế tiếp.
 Chẩn đoán in ra stderr (stdout dành riêng cho giao thức MCP). Chỉ dùng thư viện chuẩn Python.
 """
 from __future__ import annotations
@@ -53,6 +55,17 @@ def forward(line: str, base: str, token: str, *, opener=None) -> str | None:
     return " ".join(raw.split("\n")).strip()
 
 
+def _refuse(line: str, reason: str) -> str | None:
+    """Lỗi JSON-RPC cho một yêu cầu không được gửi đi; notification thì không trả lời."""
+    try:
+        msg = json.loads(line)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(msg, dict) or "id" not in msg:
+        return None
+    return json.dumps(_error(msg["id"], reason), ensure_ascii=False)
+
+
 def main() -> int:
     for _s in (sys.stdin, sys.stdout, sys.stderr):
         if hasattr(_s, "reconfigure"):
@@ -64,6 +77,14 @@ def main() -> int:
         line = line.strip()
         if not line:
             continue
+        reason = ssb_config.access_problem()
+        if reason:
+            print(f"ssb_mcp_bridge: {reason}", file=sys.stderr, flush=True)
+            out = _refuse(line, reason)
+            if out is not None:
+                sys.stdout.write(out + "\n")
+                sys.stdout.flush()
+            return ssb_config.EXIT_NOT_ALLOWED
         out = forward(line, base, tok)
         if out is not None:
             sys.stdout.write(out + "\n")
