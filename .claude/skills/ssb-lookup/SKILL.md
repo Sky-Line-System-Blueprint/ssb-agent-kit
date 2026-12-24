@@ -4,7 +4,7 @@ description: "Hỏi SSB (Sky-Line System Blueprint) — cơ cấu tổ chức (�
 metadata:
   run: inline
   machine: any
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # SSB — hỏi dữ liệu tổ chức & sổ văn bản
@@ -20,10 +20,10 @@ Mặc định không hỏi: tra ngay theo câu người dùng. Chỉ hỏi khi:
 
 ## Luật dẫn tới
 
-- **Tầng 1:** `legal.md` ở gốc workspace.
-- **Tầng 2:** chính skill `ssb-lookup` là cửa tra sổ công ty; quyền xem do token SSB quyết.
-- **Luật riêng skill:** mục «Quy tắc» của skill này.
-- Mâu thuẫn: ưu tiên tầng trên, như `AGENT.md` của `ssb_workspace`.
+- **Tầng 1:** quy định công ty; `ssb-lookup` là cửa tra, quyền xem do token SSB quyết.
+- **Tầng 2:** `AGENTS.md` ở gốc workspace.
+- **Luật riêng skill:** mục «Quy tắc».
+- Trái nhau thì theo tầng trên và báo người dùng.
 
 ## Các bước
 
