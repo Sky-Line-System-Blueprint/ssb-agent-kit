@@ -73,7 +73,8 @@ class TuKhai(unittest.TestCase):
 
     def test_luat_dan_toi(self) -> None:
         muc = _muc(self.body, "Luật dẫn tới")
-        self.assertIn("legal.md", muc)
+        self.assertNotIn("legal.md", self.body)
+        self.assertIn("`AGENTS.md` ở gốc workspace", muc)
         self.assertIn("Tầng 1", muc)
         self.assertIn("Tầng 2", muc)
         self.assertIn("ssb-lookup", muc)
