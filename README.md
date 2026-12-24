@@ -34,6 +34,7 @@ Repo đổi tên từ `ssb-agent-kit` thành `ssb_lookup`; GitHub tự chuyển 
 | File | Vai trò |
 |---|---|
 | `~/.ssb/machine_token.txt` | Token kênh máy (chỉ `python ssb.py setup` ghi; mọi repo trên máy đọc chung). Repo có token riêng của nó (vd. bot chạy tài khoản máy `svc-…` đặt ở `catalog/` của f3_builder) thì token riêng thắng — file chung không thay token của bot |
+| `~/.ssb/allowed_roots` | Không bắt buộc. Có tệp này thì kit chỉ dùng token khi chạy từ các thư mục trong đó, xem «Giới hạn thư mục được dùng token» |
 | `machine_token.local.txt` / `machine_token.txt` | Cạnh `ssb.py` — vẫn đọc nếu chưa có file chung; `setup` chép sang `~/.ssb/`; legacy `machine_token.txt` — `check` cảnh báo |
 | `host.txt` | Địa chỉ SSB (mặc định `https://ssb-gov.skylineschool.edu.vn`, chỉ trong mạng công ty; env `SSB_URL` ghi đè) |
 | `ssb_mcp_bridge.py` | Cầu nối MCP stdio → `<host>/mcp` kèm token — Cursor/Claude Code tự khởi động |
@@ -78,6 +79,29 @@ Dữ liệu lớn → `--out <file>` (ghi UTF-8; trên PowerShell đừng dùng 
 
 **Quyền nằm ở token.** Kit liệt kê đủ mọi tool cho mọi người; SSB kiểm quyền của token lúc gọi. Tool ghi «chỉ token …» mà token của bạn chưa có quyền thì trả `HTTP 403` kèm lý do — xin sysadmin cấp quyền, không cần đổi gì trong kit. SSB thêm tool mới thì agent MCP thấy ngay (cầu nối chuyển nguyên danh sách); kit chỉ cập nhật để agent biết khi nào dùng và có lệnh CLI.
 
+## Giới hạn thư mục được dùng token
+
+Máy nào chỉ muốn dùng token từ vài thư mục thì tạo tệp `~/.ssb/allowed_roots` (Windows: `C:\Users\<tên>\.ssb\allowed_roots`, không có đuôi `.txt`), văn bản UTF-8, mỗi dòng một đường dẫn tuyệt đối, không đặt trong nháy. Dòng trống và dòng bắt đầu bằng `#` được bỏ qua; `~` là thư mục người dùng.
+
+```
+# chỉ không gian phân tích
+~/work/analysis
+```
+
+- **Không có tệp:** không giới hạn, như trước nay.
+- **Có tệp:** mọi lệnh cần token và cầu nối MCP chỉ chạy khi thư mục đang đứng là một thư mục trong danh sách hoặc nằm bên trong nó. Token lấy từ `SSB_MACHINE_TOKEN` hay từ tệp đều bị kiểm như nhau. Ngoài danh sách: in lý do, thoát mã 4, không đọc token, không gọi SSB.
+- Đường dẫn được so sau khi giải liên kết, theo từng thành phần (`/a/b` không khớp `/a/bc`); trên Windows không phân biệt hoa thường, trên macOS và Linux gõ đúng hoa thường.
+- **Tệp hỏng thì từ chối hết:** không đọc được, không phải UTF-8, có dòng không phải đường dẫn tuyệt đối, hoặc không còn dòng nào. Muốn bỏ giới hạn thì xóa tệp.
+- `python ssb.py check` in danh sách đang áp dụng. `setup` cũng phải chạy từ thư mục trong danh sách: đứng ở đó rồi gọi `python "<thư mục kit>/ssb.py" setup`.
+
+**Cầu nối MCP** xét thư mục mà công cụ AI dùng để bật nó, không phải thư mục kit hay thư mục của tệp đang mở. Kit không đoán được thư mục đó:
+
+- Đăng ký một lần cho mọi thư mục: tiến trình thường nhận thư mục nơi bạn mở công cụ. Mở ngoài danh sách thì server `ssb` báo đỏ, lý do nằm ở nhật ký MCP của công cụ.
+- Công cụ bật cầu nối từ một chỗ cố định, chẳng hạn thư mục người dùng: server đỏ ở mọi dự án. Khai `ssb` ở cấp dự án, hoặc đặt thư mục làm việc trong khai báo MCP nếu công cụ có mục đó. Đừng thêm cả thư mục người dùng vào danh sách, vì như vậy gần như không còn giới hạn.
+- Thư mục được chốt lúc bật: phiên mở trong danh sách rồi chuyển sang thư mục khác vẫn dùng tiếp server đã bật. Danh sách thì được đọc lại trước mỗi yêu cầu, sửa là có hiệu lực ngay.
+
+Đây là rào chống dùng nhầm chỗ, không phải lớp bảo mật: chương trình chạy dưới cùng tài khoản vẫn tự mở được tệp token hoặc tự đổi thư mục. Repo có mã riêng đọc thẳng `~/.ssb/machine_token.txt` cũng không đi qua phép kiểm này.
+
 ## Đo căn cứ câu trả lời (SSB ADR-105)
 
 Agent kết câu trả lời có dữ liệu SSB bằng một khối `can_cu` (SKILL quy tắc 16). `python ssb.py cite-check <file | thư mục>` tra từng căn cứ qua REST: mã phải có thật, đoạn trích phải nằm nguyên văn trong bản ghi SSB. Lệnh in % căn cứ đạt, tách theo loại, kèm lý do từng căn cứ không đạt.
@@ -92,6 +116,7 @@ Agent kết câu trả lời có dữ liệu SSB bằng một khối `can_cu` (S
 | Triệu chứng | Xử lý |
 |---|---|
 | `python ssb.py check` báo `chưa có token` / `sai định dạng` | Chạy `python ssb.py setup` (hoặc `setup --replace`), dán lại bằng nút **Copy** |
+| `không dùng token: …` (mã thoát 4), hoặc server `ssb` đỏ trên máy có `~/.ssb/allowed_roots` | Đang chạy từ thư mục ngoài danh sách, hoặc tệp danh sách hỏng; xem «Giới hạn thư mục được dùng token» |
 | `HTTP 403` | Chưa dán token, hoặc token sai/thu hồi/đang ngủ (90 ngày không dùng) → báo sysadmin (tab Kênh máy: Kích hoạt lại hoặc cấp mới). SSB chỉ nhận token — không còn cho đọc theo IP |
 | `HTTP 403` kèm «chỉ dành cho …», trong khi `python ssb.py check` OK | Token đúng nhưng chưa có quyền dùng tool đó → xin sysadmin cấp quyền cho tài khoản của bạn |
 | `Không kết nối được SSB` | Ở văn phòng: kiểm mạng công ty; `host.txt` phải là `https://ssb-gov.skylineschool.edu.vn` (bản kit cũ trỏ `http://192.168.10.182:8765` — `git pull`). Ở ngoài văn phòng: đặt env `SSB_URL` theo địa chỉ sysadmin cung cấp (hoặc sửa `host.txt` trên máy mình) |

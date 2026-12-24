@@ -9,4 +9,5 @@ Repo này nối Claude Code với **SSB** qua MCP server `ssb` (`.mcp.json` → 
 - Mã phải lấy từ tool, không đoán. Ambiguous → hỏi người dùng. Trả lời bằng tiếng Việt, ghi mã kèm tên.
 - Câu trả lời có khẳng định về dữ liệu SSB → kết bằng khối ```json `{"can_cu": [{"loai", "ma", "trich"}]}` (trích nguyên văn từ kết quả tool — SKILL quy tắc 16); kiểm: `python ssb.py cite-check <file>`.
 - Lỗi token → `python ssb.py setup` + `python ssb.py check` (token tại `~/.ssb/machine_token.txt`; không mở file token).
+- Báo `không dùng token: …` (mã thoát 4) = máy này giới hạn thư mục được dùng token (`~/.ssb/allowed_roots`) → báo người dùng; không đổi thư mục, không sửa danh sách để chạy tiếp.
 - Quyền nằm ở token: tool từ chối «chỉ dành cho …» khi `check` OK = token chưa có quyền tool đó → báo người dùng xin sysadmin, không thử đường khác.

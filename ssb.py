@@ -35,7 +35,8 @@
   python ssb.py get /api/v1/...               # gọi thẳng đường bất kỳ (xem: python ssb.py get /api/v1)
 
 In JSON ra stdout (`--out FILE`: ghi file UTF-8 — dùng cho dữ liệu lớn, PowerShell `>` ghi UTF-16).
-Mã thoát: 0 ổn · 2 lỗi tham số / thiếu file · 3 lỗi mạng/HTTP.
+Mã thoát: 0 ổn · 2 lỗi tham số / thiếu file · 3 lỗi mạng/HTTP · 4 thư mục đang đứng không được dùng token
+(máy có ~/.ssb/allowed_roots — xem README).
 Quyền nằm ở token: tool nào token chưa có quyền → HTTP 403 kèm lý do — xin sysadmin, kit không phải sửa.
 """
 from __future__ import annotations
@@ -137,6 +138,19 @@ def _setup(replace: bool) -> int:
     return 0
 
 
+def _print_allowed_roots() -> None:
+    """Danh sách thư mục được dùng token, nếu máy có đặt."""
+    try:
+        roots = ssb_config.allowed_roots()
+    except ValueError:
+        return  # lý do in ra khi kiểm token ngay sau đó
+    if roots is None:
+        return
+    print(f"thư mục được dùng token ({ssb_config.ALLOWED_ROOTS_SOURCE}):")
+    for r in roots:
+        print(f"  {r}" + ("" if r.is_dir() else "  (không có thư mục này)"))
+
+
 def main(argv: list[str] | None = None) -> int:
     for _s in (sys.stdout, sys.stderr):
         if hasattr(_s, "reconfigure"):
@@ -166,6 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "setup":
         return _setup(a.replace)
     if a.cmd == "check":
+        _print_allowed_roots()
         problem = ssb_config.token_problem()
         print(f"host  : {ssb_config.host()}")
         print(f"token : {'OK (' + ssb_config.token_source() + ')' if not problem else problem}")
