@@ -1,0 +1,20 @@
+# Bí mật: Cursor không đọc (f3_builder#129)
+
+# Tệp khoá và thông tin đăng nhập
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.ppk
+**/id_rsa*
+**/id_ed25519*
+**/credentials*
+**/*service*account*.json
+
+# Token kênh máy
+**/*token*.txt
+**/machine_token*
+**/host.txt
+
+# Thư mục bí mật
+**/.secrets/**
