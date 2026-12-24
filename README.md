@@ -119,7 +119,7 @@ Agent kết câu trả lời có dữ liệu SSB bằng một khối `can_cu` (S
 | `không dùng token: …` (mã thoát 4), hoặc server `ssb` đỏ trên máy có `~/.ssb/allowed_roots` | Đang chạy từ thư mục ngoài danh sách, hoặc tệp danh sách hỏng; xem «Giới hạn thư mục được dùng token» |
 | `HTTP 403` | Chưa dán token, hoặc token sai/thu hồi/đang ngủ (90 ngày không dùng) → báo sysadmin (tab Kênh máy: Kích hoạt lại hoặc cấp mới). SSB chỉ nhận token — không còn cho đọc theo IP |
 | `HTTP 403` kèm «chỉ dành cho …», trong khi `python ssb.py check` OK | Token đúng nhưng chưa có quyền dùng tool đó → xin sysadmin cấp quyền cho tài khoản của bạn |
-| `Không kết nối được SSB` | Ở văn phòng: kiểm mạng công ty; `host.txt` phải là `https://ssb-gov.skylineschool.edu.vn` (bản kit cũ trỏ `http://192.168.10.182:8765` — `git pull`). Ở ngoài văn phòng: đặt env `SSB_URL` theo địa chỉ sysadmin cung cấp (hoặc sửa `host.txt` trên máy mình) |
+| `Không kết nối được SSB` | Ở văn phòng: kiểm mạng công ty; `host.txt` phải là `https://ssb-gov.skylineschool.edu.vn` (bản kit cũ trỏ một địa chỉ IP — `git pull`). Ở ngoài văn phòng: đặt env `SSB_URL` theo địa chỉ sysadmin cung cấp (hoặc sửa `host.txt` trên máy mình) |
 | Cursor: server `ssb` đỏ | Mở đúng thư mục repo làm workspace (không phải thư mục cha). Còn đỏ → sửa `args` trong `.cursor/mcp.json` thành đường dẫn tuyệt đối tới `ssb_mcp_bridge.py` |
 | `python` không chạy | Cài Python ≥ 3.10; Windows có thể thay `python` bằng `py` trong `.cursor/mcp.json` |
 

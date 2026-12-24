@@ -103,8 +103,8 @@ class TestConfig(unittest.TestCase):
 
     def test_env_overrides(self) -> None:
         self._tokfile("ssbm_" + "0" * 40 + "\n")
-        (self.tmpdir / "host.txt").write_text("# x\nhttp://10.0.0.1:8765/\n", encoding="utf-8")
-        self.assertEqual(ssb_config.host(), "http://10.0.0.1:8765")
+        (self.tmpdir / "host.txt").write_text("# x\nhttp://192.0.2.10:8765/\n", encoding="utf-8")
+        self.assertEqual(ssb_config.host(), "http://192.0.2.10:8765")
         with mock.patch.dict(os.environ, {"SSB_MACHINE_TOKEN": TOK, "SSB_URL": "http://h:1"}):
             self.assertEqual((ssb_config.token(), ssb_config.host()), (TOK, "http://h:1"))
 
